@@ -1,0 +1,1196 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Blockyard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Lilita+One&display=swap">
+<style>
+/* Layout: full-bleed 3D viewport; HUD floats on top (tools top-left, menu top-right, colour hotbar bottom-centre). */
+:root {
+  --sky-top: #62b9f0;
+  --sky-bot: #cfeeff;
+  --ink: #162033;
+  --panel: rgba(18, 26, 46, 0.86);
+  --panel-line: rgba(255, 255, 255, 0.16);
+  --paper: #ffffff;
+  --muted: #b3bdd6;
+  --accent: #ffbf1f;
+  --accent-ink: #2a1c00;
+  --danger: #ff5d52;
+  --card: #ffffff;
+  --card-ink: #162033;
+  --card-line: #d9dfec;
+  --font-display: 'Lilita One', 'Fredoka', system-ui, sans-serif;
+  --font-ui: 'Fredoka', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body {
+  background: linear-gradient(var(--sky-top), var(--sky-bot));
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+#app { position: relative; height: 100%; overflow: hidden; }
+#view { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#hud {
+  position: absolute; inset: 0; pointer-events: none;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#hud > * { pointer-events: none; }
+#hud button, #hud .panel { pointer-events: auto; }
+
+.top { display: flex; flex-direction: column; gap: 8px; }
+.topbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.panel {
+  background: var(--panel); border: 1px solid var(--panel-line); border-radius: 14px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--paper);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; padding: 8px 14px; }
+.logo { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.02em; line-height: 1; }
+.stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.group { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; }
+.group button {
+  border: 0; background: transparent; border-radius: 10px; padding: 7px 13px; font-weight: 600; font-size: 14px;
+  transition: background 0.12s;
+}
+.group button:hover { background: rgba(255, 255, 255, 0.12); }
+.group button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.top .right { margin-left: auto; }
+
+.bottom { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hint { font-size: 13px; padding: 6px 12px; text-align: center; color: var(--muted); max-width: 100%; }
+#hotbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; max-width: 100%; }
+.slot {
+  position: relative; width: 44px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 11px;
+  background: rgba(255, 255, 255, 0.08); display: grid; place-items: center;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.slot:hover { transform: translateY(-2px); }
+.slot[aria-pressed="true"] { border-color: var(--accent); transform: translateY(-4px); background: rgba(255, 191, 31, 0.18); }
+.sw { width: 28px; height: 28px; border-radius: 7px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+.key { position: absolute; right: 4px; bottom: 1px; font-size: 10px; font-weight: 600; color: var(--paper); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+
+.pad { display: none; width: 100%; justify-content: space-between; align-items: flex-end; }
+@media (pointer: coarse) { .pad { display: flex; } }
+.dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; }
+.dpad button, .jump {
+  border: 1px solid var(--panel-line); background: var(--panel); color: var(--paper); border-radius: 14px;
+  font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.dpad button:active, .jump:active { background: var(--accent); color: var(--accent-ink); }
+.dpad [data-dir="f"] { grid-column: 2; grid-row: 1; }
+.dpad [data-dir="l"] { grid-column: 1; grid-row: 2; }
+.dpad [data-dir="b"] { grid-column: 2; grid-row: 2; }
+.dpad [data-dir="r"] { grid-column: 3; grid-row: 2; }
+.jump { width: 92px; height: 70px; font-family: var(--font-display); font-size: 20px; }
+
+.sheet {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+  background: rgba(10, 14, 26, 0.55);
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.card {
+  width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; background: var(--card); color: var(--card-ink);
+  border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+}
+.card h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 26px; text-wrap: balance; }
+.card p { margin: 0; line-height: 1.45; }
+.card textarea {
+  width: 100%; min-height: 96px; resize: vertical; border: 1.5px solid var(--card-line); border-radius: 10px;
+  padding: 10px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #f6f8fc; color: var(--card-ink); word-break: break-all;
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { border: 0; border-radius: 10px; padding: 9px 15px; font-weight: 600; background: var(--ink); color: var(--paper); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.warn { background: var(--danger); color: #fff; }
+.status { min-height: 1.4em; font-size: 14px; color: #4a566f; }
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.keys dt { font-weight: 600; }
+.keys dd { margin: 0; color: #3b4660; }
+#app[data-play='1'] .buildonly { display: none !important; }
+#app[data-mode='obby'] { background: linear-gradient(#f4a259, #ffd9b0); }
+.modebar { align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 14px; max-width: 100%; }
+.modebar strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; letter-spacing: 0.02em; }
+.modebar .info { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.modebar.done { border-color: var(--accent); }
+.modebar.done .info { color: var(--accent); }
+.modebar button { border: 0; border-radius: 10px; padding: 6px 12px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+.modes { display: grid; gap: 10px; }
+.mode-card { display: flex; flex-direction: column; gap: 3px; text-align: left; border: 2px solid var(--card-line); border-radius: 14px; background: #f6f8fc; color: var(--card-ink); padding: 12px 14px; }
+.mode-card strong { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
+.mode-card span { color: #3b4660; line-height: 1.35; }
+.mode-card em { font-style: normal; font-size: 13px; color: #6a7590; }
+.mode-card:hover { border-color: #b9c3da; }
+.mode-card[aria-current='true'] { border-color: var(--accent); background: #fff7de; }
+.bubble { position: absolute; left: 0; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 2px; width: max-content; max-width: min(240px, calc(100% - 32px)); text-align: left; background: var(--card); color: var(--card-ink); border: 0; border-radius: 14px; padding: 9px 12px; box-shadow: 0 4px 14px rgba(10, 14, 26, 0.3); will-change: transform; }
+.bubble b { font-family: var(--font-display); font-weight: 400; font-size: 15px; }
+.bubble span { line-height: 1.35; }
+.bubble small { color: #6a7590; font-size: 12px; }
+.sheet[data-sec='avatar'] { place-items: end center; background: rgba(10, 14, 26, 0.1); }
+.sheet[data-sec='avatar'] .card { max-height: 55%; }
+.opt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.opt > b { width: 84px; flex: none; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { width: 32px; height: 32px; border-radius: 9px; border: 2px solid var(--card-line); padding: 0; }
+.chip[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--accent); }
+.chip.txt { width: auto; padding: 0 11px; background: #f6f8fc; color: var(--card-ink); font-weight: 600; }
+.chip.txt[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+@media (prefers-reduced-motion: reduce) { .slot, .group button { transition: none; } }
+</style>
+
+<div id="app">
+  <canvas id="view" tabindex="0" aria-label="3D world. Click to place blocks, drag to look around."></canvas>
+  <div id="hud">
+    <div class="top">
+      <div class="topbar">
+      <div class="panel brand"><span class="logo">Blockyard</span><span class="stat" id="count">0 blocks</span></div>
+      <div class="panel group buildonly" role="group" aria-label="Tools">
+        <button type="button" data-tool="build" aria-pressed="true">Build</button>
+        <button type="button" data-tool="erase" aria-pressed="false">Erase</button>
+        <button type="button" data-tool="paint" aria-pressed="false">Paint</button>
+        <button type="button" id="fly" aria-pressed="false">Fly</button>
+      </div>
+      <div class="panel group right" role="group" aria-label="Menu">
+        <button type="button" id="b-modes">Modes</button>
+        <button type="button" id="b-avatar">Avatar</button>
+        <button type="button" id="b-undo" class="buildonly">Undo</button>
+        <button type="button" id="b-world" class="buildonly">World</button>
+        <button type="button" id="b-help">Help</button>
+      </div>
+      </div>
+      <div class="panel modebar" id="modebar" hidden><strong id="mb-name"></strong><span class="info" id="mb-info"></span><button type="button" id="b-restart">Restart</button></div>
+    </div>
+    <div class="bottom">
+      <div class="pad" id="pad">
+        <div class="dpad">
+          <button type="button" data-dir="f" aria-label="Walk forward">&#9650;</button>
+          <button type="button" data-dir="l" aria-label="Walk left">&#9664;</button>
+          <button type="button" data-dir="b" aria-label="Walk back">&#9660;</button>
+          <button type="button" data-dir="r" aria-label="Walk right">&#9654;</button>
+        </div>
+        <button type="button" class="jump" id="jump">Jump</button>
+      </div>
+      <div class="panel hint" id="hint"></div>
+      <div class="panel buildonly" id="hotbar" role="group" aria-label="Block colours"></div>
+    </div>
+  </div>
+
+  <button type="button" class="bubble" id="bubble" hidden><b id="bb-name"></b><span id="bb-text"></span><small id="bb-hint"></small></button>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">World</h2>
+      <section id="sec-world">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <p>Your world saves in this browser as you build. To keep a copy or move it to another device, copy the world code and paste it back later.</p>
+          <textarea id="code" aria-label="World code" spellcheck="false"></textarea>
+          <div class="row">
+            <button type="button" class="btn primary" id="copy">Copy code</button>
+            <button type="button" class="btn" id="loadcode">Load pasted code</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn warn" id="blank">New blank world</button>
+            <button type="button" class="btn warn" id="starter">Reset to cottage</button>
+          </div>
+          <div class="status" id="msg" role="status"></div>
+        </div>
+      </section>
+      <section id="sec-modes" hidden><div class="modes" id="modelist"></div></section>
+      <section id="sec-avatar" hidden><div id="avopts" style="display:flex;flex-direction:column;gap:10px"></div><div class="row" style="margin-top:12px"><button type="button" class="btn" id="av-rand">Randomize</button></div></section>
+      <section id="sec-help" hidden>
+        <dl class="keys">
+          <dt>W A S D / arrows</dt><dd>Walk</dd>
+          <dt>Space</dt><dd>Jump (hold to rise while flying)</dd>
+          <dt>Click</dt><dd>Use the current tool on the block face under the cursor</dd>
+          <dt>Right-click</dt><dd>Remove a block</dd>
+          <dt>Middle-click</dt><dd>Copy a block's colour</dd>
+          <dt>Drag / Q E</dt><dd>Turn the camera</dd>
+          <dt>Scroll / pinch</dt><dd>Zoom</dd>
+          <dt>1 to 0, - and =</dt><dd>Pick a colour</dd>
+          <dt>B / X / P</dt><dd>Build, erase, paint</dd>
+          <dt>T</dt><dd>Chat with a nearby villager, or click their bubble</dd>
+          <dt>F, Shift</dt><dd>Toggle flying, fly down</dd>
+          <dt>Ctrl or Cmd + Z</dt><dd>Undo</dd>
+        </dl>
+      </section>
+      <div class="row"><button type="button" class="btn primary" id="sheet-close">Done</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const N = 48, H = 24;
+  const PALETTE = [
+    ['Brick', '#d9483b'], ['Orange', '#f08a2c'], ['Sun', '#f5c92e'], ['Lime', '#7bc043'],
+    ['Teal', '#2eb8a6'], ['Sky', '#3d9be9'], ['Indigo', '#5b4bd6'], ['Pink', '#ec6fa8'],
+    ['Snow', '#f4f4f1'], ['Coal', '#3a3d45'], ['Wood', '#a8743f'], ['Stone', '#8c9199']
+  ];
+  const HOT = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const DOT = ' ' + String.fromCharCode(183) + ' ';
+  const MODES = {
+    sandbox: { name: 'Sandbox', play: false, key: 'blockyard.world.v1', desc: 'Free building with a little cottage to start. Your world saves on its own.' },
+    creative: { name: 'Creative', play: false, key: 'blockyard.creative.v1', desc: 'A flat, empty world with flying switched on. Build anything and it saves on its own.' },
+    obby: { name: 'Obby', play: true, desc: 'Jump across floating platforms over lava. Checkpoints save your spot. Beat your best time.' },
+    coins: { name: 'Coin Rush', play: true, desc: 'Climb the pyramids and grab all 20 coins as fast as you can.' }
+  };
+
+  /* ---------- world data ---------- */
+  const grid = new Uint8Array(N * H * N); // 0 empty, otherwise colour index + 1
+  const idx = (x, y, z) => (y * N + z) * N + x;
+  const inb = (x, y, z) => x >= 0 && x < N && z >= 0 && z < N && y >= 0 && y < H;
+  function cell(x, y, z) {
+    if (y < 0) return 255;
+    if (x < 0 || x >= N || z < 0 || z >= N) return 255;
+    if (y >= H) return 0;
+    return grid[idx(x, y, z)];
+  }
+  function occ(x, y, z) {
+    if (y < 0) return true;
+    if (!inb(x, y, z)) return false;
+    return grid[idx(x, y, z)] !== 0;
+  }
+
+  let tool = 'build', color = 0, fly = false, sheetOpen = false, dirty = true;
+  let mode = 'sandbox', blockTotal = 0, booted = false;
+  let curSheet = '', avSpin = 0;
+  const undoStack = [];
+  function setCell(x, y, z, v) {
+    const i = idx(x, y, z);
+    if (grid[i] === v) return;
+    undoStack.push([i, grid[i]]);
+    if (undoStack.length > 300) undoStack.shift();
+    grid[i] = v; dirty = true;
+  }
+  function undo() {
+    const u = undoStack.pop();
+    if (!u) return;
+    grid[u[0]] = u[1]; dirty = true; blip(200);
+  }
+
+  /* ---------- persistence ---------- */
+  const KEY = 'blockyard.world.v1';
+  let saveT = 0;
+  function encode() {
+    const out = [];
+    let i = 0;
+    const L = grid.length;
+    while (i < L) {
+      const v = grid[i]; let c = 1;
+      while (i + c < L && grid[i + c] === v && c < 255) c++;
+      out.push(v, c); i += c;
+    }
+    let s = '';
+    for (let j = 0; j < out.length; j += 8192) s += String.fromCharCode.apply(null, out.slice(j, j + 8192));
+    return 'BY1:' + btoa(s);
+  }
+  function decode(str) {
+    try {
+      str = String(str).trim();
+      if (str.indexOf('BY1:') !== 0) return false;
+      const bin = atob(str.slice(4));
+      if (bin.length % 2) return false;
+      const next = new Uint8Array(grid.length);
+      let pos = 0;
+      for (let i = 0; i < bin.length; i += 2) {
+        const v = bin.charCodeAt(i), c = bin.charCodeAt(i + 1);
+        if (v > PALETTE.length || c === 0 || pos + c > next.length) return false;
+        next.fill(v, pos, pos + c); pos += c;
+      }
+      if (pos !== next.length) return false;
+      grid.set(next); undoStack.length = 0; dirty = true; fixPlayer();
+      return true;
+    } catch (e) { return false; }
+  }
+  function scheduleSave() {
+    clearTimeout(saveT);
+    const m = mode, k = MODES[m].key;
+    if (!k) return;
+    saveT = setTimeout(() => { if (mode !== m) return; try { localStorage.setItem(k, encode()); } catch (e) {} }, 1200);
+  }
+  function flushSave() {
+    const k = MODES[mode].key;
+    if (!booted || !k) return;
+    try { localStorage.setItem(k, encode()); } catch (e) {}
+  }
+
+  /* ---------- starter cottage ---------- */
+  function raw(x, y, z, v) { if (inb(x, y, z)) grid[idx(x, y, z)] = v; }
+  function box(x0, y0, z0, x1, y1, z1, c) {
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) raw(x, y, z, c + 1);
+  }
+  function starter() {
+    grid.fill(0); undoStack.length = 0;
+    box(18, 0, 18, 26, 3, 24, 8);
+    box(19, 0, 19, 25, 3, 23, -1);
+    box(19, 0, 19, 25, 0, 23, 10);
+    box(22, 0, 24, 22, 1, 24, -1);
+    box(20, 1, 24, 20, 2, 24, 5);
+    box(24, 1, 24, 24, 2, 24, 5);
+    for (let k = 0; k <= 4; k++) box(17 + k, 4 + k, 17 + k, 27 - k, 4 + k, 25 - k, 0);
+    box(24, 6, 19, 24, 9, 19, 11);
+    raw(20, 0, 26, 3); raw(21, 0, 26, 8); raw(23, 0, 26, 8); raw(24, 0, 26, 3);
+    [[12, 27], [35, 27]].forEach(function (t) {
+      const x = t[0], z = t[1];
+      box(x, 0, z, x, 3, z, 10);
+      box(x - 2, 4, z - 2, x + 2, 5, z + 2, 3);
+      [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(function (c) { raw(x + c[0], 4, z + c[1], 0); raw(x + c[0], 5, z + c[1], 0); });
+      box(x - 1, 6, z - 1, x + 1, 6, z + 1, 3);
+      raw(x, 7, z, 4);
+    });
+    for (let i = 0; i < 5; i++) box(30 + i, 0, 10, 30 + i, i, 12, 4);
+    box(35, 0, 10, 38, 4, 12, 4);
+    dirty = true; fixPlayer();
+  }
+
+  /* ---------- three.js scene ---------- */
+  const canvas = $('#view'), app = $('#app');
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xcfeeff, 70, 230);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb4c8, 0.8));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.7);
+  sun.position.set(20, 40, 12); scene.add(sun);
+
+  function canvasTex(size, draw) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  const blockTex = canvasTex(64, function (g, s) {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(0,0,0,0.24)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, s - 5, s - 5);
+    g.fillStyle = 'rgba(255,255,255,0.0)';
+  });
+  const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: blockTex }), N * N * H);
+  blocks.frustumCulled = false;
+  blocks.setColorAt(0, new THREE.Color('#ffffff')); // allocate the colour buffer at full size first
+  blocks.count = 0;
+  scene.add(blocks);
+
+  const grassTex = canvasTex(64, function (g, s) {
+    g.fillStyle = '#74b84e'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2; g.strokeRect(1, 1, s - 2, s - 2);
+  });
+  grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(N, N);
+  const lavaTex = canvasTex(64, function (g, s) {
+    g.fillStyle = '#d9482b'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(255,205,90,0.55)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, s - 3, s - 3);
+    g.beginPath(); g.moveTo(8, 40); g.lineTo(30, 22); g.lineTo(52, 44); g.stroke();
+  });
+  lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping; lavaTex.repeat.set(N, N);
+  const grassMat = new THREE.MeshLambertMaterial({ map: grassTex });
+  const lavaMat = new THREE.MeshLambertMaterial({ map: lavaTex, emissive: 0x401000 });
+  const dirt = new THREE.MeshLambertMaterial({ color: 0x8a5a34 });
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(N, 1, N), [dirt, dirt, grassMat, dirt, dirt, dirt]);
+  ground.position.set(N / 2, -0.5, N / 2); scene.add(ground);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshLambertMaterial({ color: 0x4aa3df }));
+  water.rotation.x = -Math.PI / 2; water.position.set(N / 2, -0.75, N / 2); scene.add(water);
+
+  const palC = PALETTE.map(function (p) { return new THREE.Color(p[1]); });
+  const dummy = new THREE.Object3D();
+  function rebuild() {
+    let n = 0, total = 0;
+    for (let y = 0; y < H; y++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+      const v = grid[idx(x, y, z)];
+      if (!v) continue;
+      total++;
+      if (occ(x + 1, y, z) && occ(x - 1, y, z) && occ(x, y + 1, z) && occ(x, y - 1, z) && occ(x, y, z + 1) && occ(x, y, z - 1)) continue;
+      dummy.position.set(x + 0.5, y + 0.5, z + 0.5); dummy.updateMatrix();
+      blocks.setMatrixAt(n, dummy.matrix); blocks.setColorAt(n, palC[v - 1]); n++;
+    }
+    blocks.count = n;
+    blocks.instanceMatrix.needsUpdate = true;
+    if (blocks.instanceColor) blocks.instanceColor.needsUpdate = true;
+    blockTotal = total; updateBrand();
+  }
+
+  /* ---------- avatar ---------- */
+  const avatar = new THREE.Group();
+  function part(w, h, d, col, px, py, pz, pivotDown) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (pivotDown) g.translate(0, -h / 2, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: col }));
+    m.position.set(px, py, pz); avatar.add(m); return m;
+  }
+  const legL = part(0.26, 0.6, 0.26, 0x3d52d5, -0.15, 0.6, 0, true);
+  const legR = part(0.26, 0.6, 0.26, 0x3d52d5, 0.15, 0.6, 0, true);
+  part(0.62, 0.62, 0.32, 0xff7a2f, 0, 0.91, 0, false);
+  const armL = part(0.2, 0.58, 0.22, 0xf6c07a, -0.42, 1.2, 0, true);
+  const armR = part(0.2, 0.58, 0.22, 0xf6c07a, 0.42, 1.2, 0, true);
+  part(0.46, 0.46, 0.46, 0xf6c07a, 0, 1.46, 0, false);
+  part(0.07, 0.09, 0.02, 0x1b1b1b, -0.11, 1.5, 0.235, false);
+  part(0.07, 0.09, 0.02, 0x1b1b1b, 0.11, 1.5, 0.235, false);
+  part(0.16, 0.03, 0.02, 0x1b1b1b, 0, 1.38, 0.235, false);
+  scene.add(avatar);
+
+  /* ---------- hats and avatar looks ---------- */
+  function makeHat(type, col) {
+    const g = new THREE.Group();
+    if (type === 'none') return g;
+    const m = new THREE.MeshLambertMaterial({ color: col });
+    function bx(w, h, d, x, y, z) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); }
+    if (type === 'cap') { bx(0.5, 0.13, 0.5, 0, 1.755, 0); bx(0.5, 0.04, 0.24, 0, 1.7, 0.36); }
+    else if (type === 'beanie') { bx(0.52, 0.22, 0.52, 0, 1.79, 0); bx(0.14, 0.12, 0.14, 0, 1.96, 0); }
+    else if (type === 'tophat') { bx(0.64, 0.05, 0.64, 0, 1.715, 0); bx(0.4, 0.42, 0.4, 0, 1.945, 0); }
+    else if (type === 'crown') { bx(0.5, 0.12, 0.5, 0, 1.75, 0); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { bx(0.1, 0.14, 0.1, c[0] * 0.2, 1.88, c[1] * 0.2); }); }
+    return g;
+  }
+  const AV = {
+    skin: ['#f6c07a', '#f1d3b0', '#d9a066', '#a86b3d', '#6e4326', '#8fd18a'],
+    shirt: ['#ff7a2f', '#d9483b', '#3d9be9', '#7bc043', '#ec6fa8', '#5b4bd6', '#f5c92e', '#3a3d45', '#f4f4f1'],
+    pants: ['#3d52d5', '#3a3d45', '#5b4bd6', '#a8743f', '#2eb8a6', '#8c9199'],
+    hats: [['none', 'None'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['tophat', 'Top hat'], ['crown', 'Crown']],
+    hatc: ['#d9483b', '#3d9be9', '#f5c92e', '#3a3d45', '#f4f4f1', '#7bc043']
+  };
+  const avCfg = { skin: AV.skin[0], shirt: AV.shirt[0], pants: AV.pants[0], hat: 'none', hatc: AV.hatc[0] };
+  try {
+    const sv = JSON.parse(localStorage.getItem('blockyard.avatar') || 'null');
+    if (sv) {
+      ['skin', 'shirt', 'pants', 'hatc'].forEach(function (k) { if (typeof sv[k] === 'string' && /^#[0-9a-f]{6}$/i.test(sv[k])) avCfg[k] = sv[k]; });
+      if (AV.hats.some(function (h) { return h[0] === sv.hat; })) avCfg.hat = sv.hat;
+    }
+  } catch (e) {}
+  let hatObj = null;
+  function applyAvatar() {
+    const A = avatar.children;
+    A[0].material.color.set(avCfg.pants); A[1].material.color.set(avCfg.pants);
+    A[2].material.color.set(avCfg.shirt);
+    A[3].material.color.set(avCfg.skin); A[4].material.color.set(avCfg.skin); A[5].material.color.set(avCfg.skin);
+    if (hatObj) { avatar.remove(hatObj); hatObj.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    hatObj = makeHat(avCfg.hat, avCfg.hatc); avatar.add(hatObj);
+  }
+  function saveAvatar() { try { localStorage.setItem('blockyard.avatar', JSON.stringify(avCfg)); } catch (e) {} }
+  function renderAvatar() {
+    const box = $('#avopts'); box.textContent = '';
+    function row(label, key, opts) {
+      const r = document.createElement('div'); r.className = 'opt';
+      const l = document.createElement('b'); l.textContent = label; r.appendChild(l);
+      const c = document.createElement('div'); c.className = 'chips'; r.appendChild(c);
+      opts.forEach(function (o, i) {
+        const txt = Array.isArray(o), val = txt ? o[0] : o;
+        const b = document.createElement('button'); b.type = 'button';
+        if (txt) { b.className = 'chip txt'; b.textContent = o[1]; }
+        else { b.className = 'chip'; b.style.background = o; b.setAttribute('aria-label', label + ' ' + (i + 1)); }
+        b.setAttribute('aria-pressed', avCfg[key] === val ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          avCfg[key] = val; applyAvatar(); saveAvatar(); blip(500);
+          Array.prototype.forEach.call(c.children, function (x, j) { x.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+        });
+        c.appendChild(b);
+      });
+      box.appendChild(r);
+    }
+    row('Skin', 'skin', AV.skin); row('Shirt', 'shirt', AV.shirt); row('Pants', 'pants', AV.pants);
+    row('Hat', 'hat', AV.hats); row('Hat colour', 'hatc', AV.hatc);
+  }
+  function randomAvatar() {
+    const pk = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+    avCfg.skin = pk(AV.skin); avCfg.shirt = pk(AV.shirt); avCfg.pants = pk(AV.pants); avCfg.hat = pk(AV.hats)[0]; avCfg.hatc = pk(AV.hatc);
+    applyAvatar(); saveAvatar(); renderAvatar(); blip(700);
+  }
+  applyAvatar();
+
+  /* ---------- player physics ---------- */
+  const W = 0.6, HH = 1.75;
+  const player = { x: 22.5, y: 0, z: 29.5, vx: 0, vy: 0, vz: 0, on: false, face: 0 };
+  function collides(px, py, pz) {
+    const r = W / 2;
+    const x0 = Math.floor(px - r), x1 = Math.floor(px + r - 1e-4);
+    const y0 = Math.floor(py), y1 = Math.floor(py + HH - 1e-4);
+    const z0 = Math.floor(pz - r), z1 = Math.floor(pz + r - 1e-4);
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (cell(x, y, z) !== 0) return true;
+    return false;
+  }
+  function fixPlayer() {
+    player.vy = 0;
+    let n = 0;
+    while (collides(player.x, player.y, player.z) && n++ < H + 2) player.y += 1;
+  }
+  function moveAxis(axis, amt) {
+    if (!amt) return;
+    const p = player, ox = p.x, oz = p.z;
+    if (axis === 'x') p.x += amt; else if (axis === 'z') p.z += amt; else p.y += amt;
+    if (collides(p.x, p.y, p.z)) {
+      if (axis === 'y') {
+        if (amt < 0) { p.y = Math.floor(p.y) + 1; p.on = true; }
+        else p.y = Math.floor(p.y + HH) - HH - 0.001;
+        p.vy = 0;
+      } else { p.x = ox; p.z = oz; }
+    }
+  }
+  function overlapsPlayer(c) {
+    const r = W / 2, p = player;
+    return p.x + r > c[0] && p.x - r < c[0] + 1 && p.y + HH > c[1] && p.y < c[1] + 1 && p.z + r > c[2] && p.z - r < c[2] + 1;
+  }
+
+  /* ---------- picking (voxel ray walk) ---------- */
+  const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function trace(o, d, max) {
+    let x = Math.floor(o.x), y = Math.floor(o.y), z = Math.floor(o.z);
+    const sx = Math.sign(d.x), sy = Math.sign(d.y), sz = Math.sign(d.z);
+    const tdx = d.x !== 0 ? Math.abs(1 / d.x) : Infinity, tdy = d.y !== 0 ? Math.abs(1 / d.y) : Infinity, tdz = d.z !== 0 ? Math.abs(1 / d.z) : Infinity;
+    let tmx = d.x > 0 ? (x + 1 - o.x) * tdx : d.x < 0 ? (o.x - x) * tdx : Infinity;
+    let tmy = d.y > 0 ? (y + 1 - o.y) * tdy : d.y < 0 ? (o.y - y) * tdy : Infinity;
+    let tmz = d.z > 0 ? (z + 1 - o.z) * tdz : d.z < 0 ? (o.z - z) * tdz : Infinity;
+    let t = 0, prev = null;
+    for (let i = 0; i < 500 && t <= max; i++) {
+      if (i > 0) {
+        if (y < 0) {
+          if (x >= 0 && x < N && z >= 0 && z < N) return { cell: [x, y, z], prev: prev, ground: true };
+        } else if (inb(x, y, z) && grid[idx(x, y, z)] !== 0) return { cell: [x, y, z], prev: prev, ground: false };
+      }
+      prev = [x, y, z];
+      if (tmx < tmy && tmx < tmz) { x += sx; t = tmx; tmx += tdx; }
+      else if (tmy < tmz) { y += sy; t = tmy; tmy += tdy; }
+      else { z += sz; t = tmz; tmz += tdz; }
+    }
+    return null;
+  }
+  function pick(cx, cy) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    rc.setFromCamera(ndc, camera);
+    return trace(rc.ray.origin, rc.ray.direction, dist + 40);
+  }
+  function targetFor(kind, r) {
+    if (!r) return null;
+    if (kind === 'build') {
+      const c = r.prev;
+      if (!c || !inb(c[0], c[1], c[2]) || grid[idx(c[0], c[1], c[2])] || overlapsPlayer(c)) return null;
+      return c;
+    }
+    return r.ground ? null : r.cell;
+  }
+
+  /* ---------- ghost cursor ---------- */
+  const ghost = new THREE.Group();
+  const gFill = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }));
+  const gEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03, 1.03, 1.03)), new THREE.LineBasicMaterial({ color: 0xffffff }));
+  ghost.add(gFill, gEdge); ghost.visible = false; scene.add(ghost);
+  function ghostStyle() {
+    if (tool === 'erase') { gFill.material.color.set('#ff5d52'); gFill.material.opacity = 0.35; gEdge.material.color.set('#ff5d52'); }
+    else if (tool === 'paint') { gFill.material.color.set(PALETTE[color][1]); gFill.material.opacity = 0.55; gEdge.material.color.set('#ffbf1f'); }
+    else { gFill.material.color.set(PALETTE[color][1]); gFill.material.opacity = 0.5; gEdge.material.color.set('#ffffff'); }
+  }
+
+  /* ---------- sound ---------- */
+  let ac = null;
+  function blip(f) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.03, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.08);
+      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.09);
+    } catch (e) {}
+  }
+
+  /* ---------- actions ---------- */
+  function act(kind, cx, cy) {
+    if (MODES[mode].play) return;
+    const r = pick(cx, cy);
+    if (!r) return;
+    if (kind === 'pick') {
+      if (!r.ground) { const v = cell(r.cell[0], r.cell[1], r.cell[2]); if (v && v < 255) selectColor(v - 1); }
+      return;
+    }
+    const c = targetFor(kind, r);
+    if (!c) { if (kind === 'build') blip(110); return; }
+    if (kind === 'build') { setCell(c[0], c[1], c[2], color + 1); blip(520); }
+    else if (kind === 'erase') { setCell(c[0], c[1], c[2], 0); blip(280); }
+    else if (kind === 'paint') { setCell(c[0], c[1], c[2], color + 1); blip(400); }
+  }
+
+  /* ---------- HUD wiring ---------- */
+  const hotbar = $('#hotbar');
+  const slots = PALETTE.map(function (p, i) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'slot'; b.setAttribute('aria-label', p[0]); b.title = p[0] + ' (' + HOT[i] + ')';
+    b.innerHTML = '<span class="sw" style="background:' + p[1] + '"></span><span class="key">' + HOT[i] + '</span>';
+    b.addEventListener('click', function () { selectColor(i); });
+    hotbar.appendChild(b); return b;
+  });
+  function selectColor(i) {
+    color = i;
+    slots.forEach(function (b, j) { b.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+    ghostStyle();
+  }
+  const toolBtns = Array.prototype.slice.call(document.querySelectorAll('[data-tool]'));
+  function selectTool(t) {
+    tool = t;
+    toolBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false'); });
+    ghostStyle();
+  }
+  toolBtns.forEach(function (b) { b.addEventListener('click', function () { selectTool(b.dataset.tool); }); });
+  function setFly(v) { fly = !!v; $('#fly').setAttribute('aria-pressed', fly ? 'true' : 'false'); if (fly) player.vy = 0; }
+  function toggleFly() { if (MODES[mode].play) return; setFly(!fly); }
+  $('#fly').addEventListener('click', toggleFly);
+  $('#b-undo').addEventListener('click', undo);
+  $('#hint').textContent = window.matchMedia('(pointer: coarse)').matches
+    ? 'Tap to use the tool · Drag to look · Pinch to zoom'
+    : 'Click to place · Right-click removes · Drag to look · WASD and Space to move';
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest && e.target.closest('button');
+    if (b && e.detail > 0 && b.id !== 'copy') b.blur();
+  });
+
+  /* sheets */
+  const sheet = $('#sheet');
+  function openSheet(which) {
+    sheetOpen = true; keysDown.clear(); touchDirs.clear(); touchJump = false;
+    $('#sec-world').hidden = which !== 'world'; $('#sec-help').hidden = which !== 'help'; $('#sec-modes').hidden = which !== 'modes'; $('#sec-avatar').hidden = which !== 'avatar'; sheet.dataset.sec = which; curSheet = which;
+    $('#sheet-title').textContent = which === 'world' ? 'World' : which === 'modes' ? 'Game modes' : which === 'avatar' ? 'Your avatar' : 'How to play';
+    if (which === 'modes') renderModes();
+    if (which === 'avatar') renderAvatar();
+    if (which === 'world') { $('#code').value = encode(); $('#msg').textContent = ''; }
+    sheet.hidden = false; $('#sheet-close').focus();
+  }
+  function closeSheet() { sheetOpen = false; curSheet = ''; delete sheet.dataset.sec; sheet.hidden = true; canvas.focus(); }
+  $('#b-world').addEventListener('click', function () { openSheet('world'); });
+  $('#b-help').addEventListener('click', function () { openSheet('help'); });
+  $('#b-modes').addEventListener('click', function () { openSheet('modes'); });
+  $('#sheet-close').addEventListener('click', closeSheet);
+  sheet.addEventListener('pointerdown', function (e) { if (e.target === sheet) closeSheet(); });
+  function say(t) { $('#msg').textContent = t; }
+  $('#copy').addEventListener('click', function () {
+    const ta = $('#code'); ta.value = encode();
+    const fallback = function () { ta.focus(); ta.select(); say('Press Ctrl+C or Cmd+C to copy the selected code.'); };
+    try { navigator.clipboard.writeText(ta.value).then(function () { say('Copied. Paste it somewhere safe.'); }, fallback); } catch (e) { fallback(); }
+  });
+  $('#loadcode').addEventListener('click', function () {
+    if (decode($('#code').value)) { say('World loaded.'); scheduleSave(); } else say('That code could not be read. Copy the full text that starts with BY1:');
+  });
+  function confirmBtn(btn, label, fn) {
+    let armed = 0;
+    btn.addEventListener('click', function () {
+      if (armed) { clearTimeout(armed); armed = 0; btn.textContent = label; fn(); return; }
+      btn.textContent = 'Click again to confirm';
+      armed = setTimeout(function () { armed = 0; btn.textContent = label; }, 3000);
+    });
+  }
+  confirmBtn($('#blank'), 'New blank world', function () { grid.fill(0); undoStack.length = 0; dirty = true; fixPlayer(); $('#code').value = encode(); say('Blank world ready.'); });
+  confirmBtn($('#starter'), 'Reset to cottage', function () { starter(); $('#code').value = encode(); say('Cottage restored.'); });
+
+  /* ---------- input ---------- */
+  let yaw = 0.5, pitch = 0.45, dist = 9;
+  const keysDown = new Set();
+  const touchDirs = new Set();
+  let touchJump = false;
+  const kd = function (k) { return keysDown.has(k); };
+  window.addEventListener('keydown', function (e) {
+    if (sheetOpen) { if (e.key === 'Escape') closeSheet(); return; }
+    if (e.target && e.target.tagName === 'TEXTAREA') return;
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); undo(); } return; }
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(k) >= 0) e.preventDefault();
+    keysDown.add(k);
+    if (e.repeat) return;
+    if (k === 't') nextLine();
+    else if (k === 'r') restartMode();
+    else if (k === 'f') toggleFly();
+    else if (k === 'b') selectTool('build');
+    else if (k === 'x') selectTool('erase');
+    else if (k === 'p') selectTool('paint');
+    else { const i = HOT.indexOf(k); if (i >= 0) selectColor(i); }
+  });
+  window.addEventListener('keyup', function (e) {
+    const k = e.key.toLowerCase();
+    if (k === ' ' && !sheetOpen) e.preventDefault();
+    keysDown.delete(k);
+  });
+  window.addEventListener('blur', function () { keysDown.clear(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-dir]'), function (b) {
+    const d = b.dataset.dir;
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); touchDirs.add(d); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, function () { touchDirs.delete(d); }); });
+  });
+  const jb = $('#jump');
+  jb.addEventListener('pointerdown', function (e) { e.preventDefault(); touchJump = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { jb.addEventListener(ev, function () { touchJump = false; }); });
+
+  const active = new Map();
+  const hover = { x: 0, y: 0, inside: false };
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('pointerdown', function (e) {
+    canvas.focus();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    active.set(e.pointerId, { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, btn: e.button, shift: e.shiftKey, moved: false, t: performance.now() });
+    if (e.pointerType !== 'mouse') hover.inside = false;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'mouse') { hover.x = e.clientX; hover.y = e.clientY; hover.inside = true; }
+    const p = active.get(e.pointerId);
+    if (!p) return;
+    const ox = p.lx, oy = p.ly;
+    p.lx = e.clientX; p.ly = e.clientY;
+    if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) p.moved = true;
+    if (active.size === 2) {
+      let o = null;
+      active.forEach(function (q) { if (q !== p) o = q; });
+      const d0 = Math.hypot(ox - o.lx, oy - o.ly), d1 = Math.hypot(p.lx - o.lx, p.ly - o.ly);
+      dist = clamp(dist - (d1 - d0) * 0.03, 2.5, 16);
+      p.moved = true; o.moved = true;
+    } else if (p.moved) {
+      yaw -= (e.clientX - ox) * 0.006;
+      pitch = clamp(pitch + (e.clientY - oy) * 0.006, 0.08, 1.45);
+    }
+  });
+  canvas.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hover.inside = false; });
+  function release(e, fire) {
+    const p = active.get(e.pointerId);
+    active.delete(e.pointerId);
+    if (!fire || !p || p.moved || active.size > 0 || performance.now() - p.t > 700) return;
+    if (p.btn === 1) act('pick', e.clientX, e.clientY);
+    else if (p.btn === 2 || p.shift) act('erase', e.clientX, e.clientY);
+    else act(tool, e.clientX, e.clientY);
+  }
+  canvas.addEventListener('pointerup', function (e) { release(e, true); });
+  canvas.addEventListener('pointercancel', function (e) { release(e, false); });
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); dist = clamp(dist + e.deltaY * 0.01, 2.5, 16); }, { passive: false });
+
+  /* ---------- main loop ---------- */
+  let walk = 0, amp = 0, last = performance.now();
+  function update(dt) {
+    if (dirty) { rebuild(); dirty = false; scheduleSave(); }
+    const p = player;
+    let f = 0, s = 0, up = false, down = false;
+    if (!sheetOpen) {
+      if (kd('w') || kd('arrowup') || touchDirs.has('f')) f++;
+      if (kd('s') || kd('arrowdown') || touchDirs.has('b')) f--;
+      if (kd('a') || kd('arrowleft') || touchDirs.has('l')) s--;
+      if (kd('d') || kd('arrowright') || touchDirs.has('r')) s++;
+      up = kd(' ') || touchJump; down = kd('shift');
+      if (kd('q')) yaw -= 1.8 * dt;
+      if (kd('e')) yaw += 1.8 * dt;
+    }
+    const sy = Math.sin(yaw), cy = Math.cos(yaw);
+    let mx = -sy * f + cy * s, mz = -cy * f - sy * s;
+    const len = Math.hypot(mx, mz), speed = fly ? 9 : 5.2;
+    if (len > 0) { mx /= len; mz /= len; }
+    p.vx = mx * speed; p.vz = mz * speed;
+    if (fly) p.vy = (up ? 8 : 0) - (down ? 8 : 0);
+    else { p.vy = Math.max(-30, p.vy - 26 * dt); if (up && p.on) p.vy = 9; }
+    p.on = false;
+    moveAxis('x', p.vx * dt); moveAxis('z', p.vz * dt); moveAxis('y', p.vy * dt);
+    if (p.y > H + 14) p.y = H + 14;
+    modeTick(dt, len > 0 || up);
+    npcTick(dt);
+
+    const moving = len > 0;
+    if (moving) walk += dt * (fly ? 9 : 11);
+    amp += ((moving ? 1 : 0) - amp) * Math.min(1, dt * 12);
+    const sw = Math.sin(walk) * 0.8 * amp;
+    legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw; armR.rotation.x = sw;
+    if (moving) {
+      let diff = Math.atan2(mx, mz) - p.face;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      p.face += diff * Math.min(1, dt * 14);
+    }
+    avatar.position.set(p.x, p.y, p.z); avatar.rotation.y = p.face;
+    if (curSheet === 'avatar') { avSpin += dt * 1.1; avatar.rotation.y = avSpin; }
+
+    const av = curSheet === 'avatar', cd = av ? 4.2 : dist;
+    const tx = p.x, ty = p.y + (av ? -0.1 : 1.3), tz = p.z, cp = Math.cos(pitch);
+    camera.position.set(tx + Math.sin(yaw) * cp * cd, ty + Math.sin(pitch) * cd, tz + Math.cos(yaw) * cp * cd);
+    camera.lookAt(tx, ty, tz); camera.updateMatrixWorld();
+    updateBubble();
+
+    ghost.visible = false;
+    if (hover.inside && !sheetOpen && active.size === 0 && !MODES[mode].play) {
+      const c = targetFor(tool, pick(hover.x, hover.y));
+      if (c) { ghost.position.set(c[0] + 0.5, c[1] + 0.5, c[2] + 0.5); ghost.visible = true; }
+    }
+  }
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    update(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  function resize() {
+    const w = Math.max(1, app.clientWidth), h = Math.max(1, app.clientHeight);
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(app); else window.addEventListener('resize', resize);
+  resize();
+
+  /* ---------- boot ---------- */
+  /* ---------- game modes ---------- */
+  const coinGroup = new THREE.Group(); scene.add(coinGroup);
+  const coinGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.1, 20); coinGeo.rotateX(Math.PI / 2);
+  const coinMat = new THREE.MeshLambertMaterial({ color: 0xffc820, emissive: 0x5a3f00 });
+  let coins = [];
+  const game = { t: 0, running: false, done: false, newBest: false, coinsGot: 0, cps: [], cpIdx: 0, finish: null, spawn: [22.5, 0, 29.5] };
+  const bests = {};
+  let lastBar = '';
+  function bestOf(m) {
+    if (!(m in bests)) {
+      let v = null;
+      try { const s = localStorage.getItem('blockyard.best.' + m); if (s) v = parseFloat(s) || null; } catch (e) {}
+      bests[m] = v;
+    }
+    return bests[m];
+  }
+  function fmt(t) {
+    const T = Math.floor(t * 10), m = Math.floor(T / 600), s = (T % 600) / 10;
+    return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+  }
+  function clearCoins() { coins.forEach(function (c) { coinGroup.remove(c.mesh); }); coins = []; }
+  function addCoin(x, y, z) {
+    const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(x, y, z); coinGroup.add(m);
+    coins.push({ mesh: m, x: x, y: y, z: z, got: false, ph: coins.length });
+  }
+  function setLava(on) {
+    ground.material[2] = on ? lavaMat : grassMat;
+    water.material.color.set(on ? 0xe8562a : 0x4aa3df);
+    scene.fog.color.set(on ? 0xffd9b0 : 0xcfeeff);
+  }
+  function placeAt(x, y, z) { const p = player; p.x = x; p.y = y; p.z = z; p.vx = 0; p.vy = 0; p.vz = 0; }
+  function loadSaved(key) { try { const s = localStorage.getItem(key); return s ? decode(s) : false; } catch (e) { return false; } }
+
+  function buildObby() {
+    grid.fill(0);
+    const sizes = [3, 2, 3, 1, 2, 3, 1, 3], offs = [0, 1, 0, 0, -1, 0, 0, 0], gaps = [2, 2, 2, 2, 1, 2, 2], rises = [1, 4, 6];
+    const cols = [0, 1, 5, 6, 7, 4, 10];
+    game.cps = []; game.finish = null;
+    function plat(x0, x1, z0, z1, y, c) {
+      box(x0, y, z0, x1, y, z1, c);
+      const cx = Math.floor((x0 + x1) / 2), cz = Math.floor((z0 + z1) / 2);
+      box(cx, 0, cz, cx, y - 1, cz, 9);
+    }
+    let py = 2, xs = 5, rz = 5, dir = 1, k = 0;
+    for (let row = 0; row < 4; row++) {
+      let u1 = -1, ex0 = 0, ex1 = 0;
+      for (let i = 0; i < 8; i++) {
+        const s = i === 0 ? 3 : sizes[i];
+        const u0 = i === 0 ? 0 : u1 + 1 + gaps[i - 1];
+        u1 = u0 + s - 1;
+        const x0 = dir > 0 ? xs + u0 : xs - u1, x1 = dir > 0 ? xs + u1 : xs - u0;
+        const zc = rz + (i === 0 ? 0 : offs[i]);
+        const z0 = zc - (s >> 1), z1 = z0 + s - 1;
+        plat(x0, x1, z0, z1, py, i === 0 ? 3 : cols[k % cols.length]);
+        if (i === 0) game.cps.push({ x0: x0, x1: x1, z0: z0, z1: z1, y: py + 1, reached: row === 0 });
+        k++; ex0 = x0; ex1 = x1;
+        if (rises.indexOf(i) >= 0) py++;
+      }
+      const xe = dir > 0 ? ex1 : ex0;
+      const ca = dir > 0 ? xe - 1 : xe;
+      plat(ca, ca + 1, rz + 4, rz + 5, py, 8);
+      if (row < 3) { xs = xe; rz += 9; dir = -dir; }
+      else {
+        const fx0 = clamp(ca - 1, 1, N - 6), fz0 = rz + 8;
+        plat(fx0, fx0 + 4, fz0, fz0 + 4, py, 2);
+        box(fx0 + 4, py + 1, fz0 + 4, fx0 + 4, py + 6, fz0 + 4, 2);
+        game.finish = { x0: fx0, x1: fx0 + 4, z0: fz0, z1: fz0 + 4, y: py + 1 };
+      }
+    }
+    resetRun();
+  }
+
+  function buildCoins() {
+    grid.fill(0); clearCoins();
+    const P = [[8, 8, 3], [24, 8, 4], [40, 8, 3], [8, 24, 5], [40, 24, 4], [8, 40, 3], [24, 40, 5], [40, 40, 4], [24, 24, 6]];
+    const pc = [0, 1, 4, 5, 6, 7, 10, 2, 0];
+    P.forEach(function (p, i) {
+      const cx = p[0], cz = p[1], h = p[2];
+      for (let k = 0; k < h; k++) { const r = h - 1 - k; box(cx - r, k, cz - r, cx + r, k, cz + r, k % 2 ? 8 : pc[i]); }
+      addCoin(cx + 0.5, h + 0.9, cz + 0.5);
+    });
+    [[16, 8], [32, 8], [16, 40], [32, 40], [8, 16], [8, 32], [40, 16], [40, 32], [16, 24], [32, 24], [24, 16]].forEach(function (g) { addCoin(g[0] + 0.5, 0.9, g[1] + 0.5); });
+    game.cps = []; game.finish = null;
+    resetRun();
+  }
+
+  function resetRun() {
+    game.t = 0; game.running = false; game.done = false; game.newBest = false; game.coinsGot = 0; lastBar = '';
+    coins.forEach(function (c) { c.got = false; c.mesh.visible = true; });
+    game.cps.forEach(function (c, i) { c.reached = i === 0; }); game.cpIdx = 0;
+    if (mode === 'obby' && game.cps.length) { const c = game.cps[0]; game.spawn = [(c.x0 + c.x1 + 1) / 2, c.y, (c.z0 + c.z1 + 1) / 2]; }
+    else game.spawn = [24.5, 0, 33.5];
+    placeAt(game.spawn[0], game.spawn[1], game.spawn[2]);
+  }
+  function restartMode() { if (!MODES[mode].play) return; resetRun(); updateBar(); blip(300); }
+
+  function onPad(c) {
+    const p = player;
+    return p.on && p.x >= c.x0 && p.x <= c.x1 + 1 && p.z >= c.z0 && p.z <= c.z1 + 1 && Math.abs(p.y - c.y) < 0.05;
+  }
+  function finishRun() {
+    game.done = true; game.running = false;
+    const b = bestOf(mode);
+    if (!b || game.t < b) {
+      bests[mode] = game.t; game.newBest = true;
+      try { localStorage.setItem('blockyard.best.' + mode, String(game.t)); } catch (e) {}
+    }
+    blip(784); setTimeout(function () { blip(988); }, 120);
+  }
+  function modeTick(dt, moved) {
+    if (!MODES[mode].play) return;
+    const p = player, now = performance.now() / 1000;
+    coins.forEach(function (c) { if (!c.got) { c.mesh.rotation.y += dt * 3; c.mesh.position.y = c.y + Math.sin(now * 3 + c.ph) * 0.07; } });
+    if (!game.done) {
+      if (!game.running && moved) game.running = true;
+      if (game.running) game.t += dt;
+      if (mode === 'obby') {
+        if (p.y < 1.5) { placeAt(game.spawn[0], game.spawn[1], game.spawn[2]); blip(150); }
+        game.cps.forEach(function (c, i) {
+          if (!c.reached && onPad(c)) { c.reached = true; game.cpIdx = i; game.spawn = [(c.x0 + c.x1 + 1) / 2, c.y, (c.z0 + c.z1 + 1) / 2]; blip(660); }
+        });
+        if (game.finish && onPad(game.finish)) finishRun();
+      } else {
+        coins.forEach(function (c) {
+          if (c.got) return;
+          const dx = p.x - c.x, dy = p.y + 0.9 - c.y, dz = p.z - c.z;
+          if (dx * dx + dy * dy + dz * dz < 1.2) { c.got = true; c.mesh.visible = false; game.coinsGot++; blip(880); }
+        });
+        if (coins.length && game.coinsGot === coins.length) finishRun();
+      }
+    }
+    updateBar();
+  }
+  function updateBar() {
+    if (!MODES[mode].play) return;
+    const best = bestOf(mode);
+    let txt;
+    if (game.done) txt = 'Finished in ' + fmt(game.t) + (game.newBest ? DOT + 'New best!' : '');
+    else txt = (mode === 'obby' ? 'Checkpoint ' + (game.cpIdx + 1) + ' of ' + game.cps.length : game.coinsGot + ' of ' + coins.length + ' coins') + DOT + fmt(game.t) + (best ? DOT + 'Best ' + fmt(best) : '');
+    if (txt === lastBar) return;
+    lastBar = txt;
+    $('#mb-info').textContent = txt;
+    $('#modebar').classList.toggle('done', game.done);
+  }
+  function updateBrand() {
+    const M = MODES[mode];
+    $('#count').textContent = M.name + (M.play ? '' : DOT + blockTotal.toLocaleString() + (blockTotal === 1 ? ' block' : ' blocks'));
+  }
+  function updateHint() {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    let t;
+    if (mode === 'obby') t = 'Reach the gold platform. Lava sends you back to your last checkpoint.' + (coarse ? '' : ' R restarts.');
+    else if (mode === 'coins') t = 'Collect every coin. Pyramids climb one block at a time.' + (coarse ? '' : ' R restarts.');
+    else t = coarse ? 'Tap to use the tool' + DOT + 'Drag to look' + DOT + 'Pinch to zoom' : 'Click to place' + DOT + 'Right-click removes' + DOT + 'Drag to look' + DOT + 'WASD and Space to move';
+    $('#hint').textContent = t;
+  }
+  function renderModes() {
+    const list = $('#modelist');
+    list.textContent = '';
+    Object.keys(MODES).forEach(function (k) {
+      const M = MODES[k];
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'mode-card';
+      if (k === mode) b.setAttribute('aria-current', 'true');
+      const h = document.createElement('strong'); h.textContent = M.name;
+      const d = document.createElement('span'); d.textContent = M.desc;
+      b.appendChild(h); b.appendChild(d);
+      if (M.play) { const best = bestOf(k); const e = document.createElement('em'); e.textContent = best ? 'Best time ' + fmt(best) : 'No time yet'; b.appendChild(e); }
+      b.addEventListener('click', function () { if (k !== mode) setMode(k); else restartMode(); closeSheet(); });
+      list.appendChild(b);
+    });
+  }
+  function setMode(m) {
+    clearTimeout(saveT); flushSave();
+    mode = m;
+    const M = MODES[m];
+    app.dataset.mode = m; app.dataset.play = M.play ? '1' : '0';
+    clearCoins(); setLava(m === 'obby');
+    undoStack.length = 0; keysDown.clear(); touchDirs.clear(); touchJump = false;
+    yaw = 0.5; pitch = 0.45; dist = 9;
+    game.t = 0; game.running = false; game.done = false; game.newBest = false; game.coinsGot = 0; lastBar = '';
+    if (m === 'sandbox') { placeAt(22.5, 0, 29.5); setFly(false); if (!loadSaved(M.key)) starter(); fixPlayer(); }
+    else if (m === 'creative') { placeAt(24, 0, 24); setFly(true); if (!loadSaved(M.key)) grid.fill(0); fixPlayer(); }
+    else if (m === 'obby') { setFly(false); buildObby(); yaw = -Math.PI / 2; pitch = 0.5; }
+    else { setFly(false); buildCoins(); }
+    clearNpcs(); spawnNpcs(m);
+    dirty = true; booted = true;
+    $('#modebar').hidden = !M.play; $('#mb-name').textContent = M.name;
+    updateHint(); updateBrand(); updateBar();
+    try { localStorage.setItem('blockyard.mode', m); } catch (e) {}
+  }
+
+  selectColor(0); selectTool('build');
+  /* ---------- villagers ---------- */
+  const npcs = [];
+  let talkNpc = null, bubbleKey = '';
+  const bubble = $('#bubble'), tmpV = new THREE.Vector3();
+  const coarsePtr = window.matchMedia('(pointer: coarse)').matches;
+  const PEOPLE = {
+    pip: { name: 'Pip', skin: '#f1d3b0', shirt: '#7bc043', pants: '#3a3d45', hat: 'cap', hatc: '#d9483b', lines: [
+      'Hi, I am Pip. Nice place you have here.',
+      function () { return 'I count ' + blockTotal.toLocaleString() + ' blocks in this world. Keep going!'; },
+      'Press F to fly. The view from the roof is great.' ] },
+    juniper: { name: 'Juniper', skin: '#d9a066', shirt: '#ec6fa8', pants: '#5b4bd6', hat: 'beanie', hatc: '#3d9be9', lines: [
+      'Hello! Are you the builder? I am Juniper.',
+      'I would love a tower with a slide.',
+      'Open Avatar in the menu if you want a new look.' ] },
+    moss: { name: 'Moss', skin: '#a86b3d', shirt: '#a8743f', pants: '#3a3d45', hat: 'tophat', hatc: '#3a3d45', lines: [
+      'Greetings. I am Moss, mayor of this plot.',
+      'The zoning rules are simple: there are none. Build anything.',
+      'The Modes menu has an obstacle course. It is tougher than it looks.' ] },
+    dot: { name: 'Dot', skin: '#8fd18a', shirt: '#5b4bd6', pants: '#8c9199', hat: 'none', hatc: '#f5c92e', lines: [
+      'Hey, I am Dot.',
+      'Right-click removes a block. Ctrl or Cmd + Z brings it back.',
+      'Copy your world code from the World menu to keep a backup.' ] },
+    nell: { name: 'Nell', skin: '#6e4326', shirt: '#f5c92e', pants: '#2eb8a6', hat: 'crown', hatc: '#f5c92e', lines: [
+      'I am Nell. I like looking at what other builders make.' ] },
+    bolt: { name: 'Bolt', skin: '#f6c07a', shirt: '#ff7a2f', pants: '#3d52d5', hat: 'cap', hatc: '#d9483b', lines: [
+      'Welcome to the obby! I am Bolt, your guide.',
+      'Hop across the platforms. Lava sends you back to your last checkpoint.',
+      'Lime platforms are checkpoints. Stand on one to save your spot.',
+      function () { const b = bestOf('obby'); return b ? 'Your best time is ' + fmt(b) + '. Can you beat it?' : 'Reach the gold platform at the end to set your first time.'; } ] }
+  };
+  const NPC_SETS = {
+    sandbox: [{ p: 'pip', x: 15, z: 31 }, { p: 'juniper', x: 30, z: 31 }, { p: 'moss', x: 29, z: 13 }, { p: 'dot', x: 10, z: 14 }],
+    creative: [
+      { p: 'nell', x: 20, z: 20, lines: ['Flat ground and flying. This is my favorite mode.', 'Try a big square floor first, then raise the walls.'] },
+      { p: 'pip', x: 28, z: 28, lines: ['I would like a house with a really tall tower.', 'Use the Paint tool to recolor blocks without rebuilding them.'] }
+    ],
+    obby: [{ p: 'bolt', x: 5.5, y: 3, z: 4.5, still: true }],
+    coins: [
+      { p: 'nell', x: 28.5, z: 33.5, lines: ['Coins everywhere! I have been hunting them all morning.', 'The big pyramid in the middle has a coin right on top.', function () { return game.coinsGot + ' of ' + coins.length + ' found. ' + (coins.length - game.coinsGot) + ' to go.'; }] },
+      { p: 'dot', x: 16, z: 32, lines: ['Tip: you can jump up one block at a time, so the pyramids are easy to climb.', 'Grab the ground coins first, then climb.'] }
+    ]
+  };
+  function makeFigure(c) {
+    const g = new THREE.Group();
+    function mk(w, h, d, col, x, y, z, down) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      if (down) geo.translate(0, -h / 2, 0);
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col }));
+      m.position.set(x, y, z); g.add(m); return m;
+    }
+    const f = { group: g };
+    f.legL = mk(0.26, 0.6, 0.26, c.pants, -0.15, 0.6, 0, true);
+    f.legR = mk(0.26, 0.6, 0.26, c.pants, 0.15, 0.6, 0, true);
+    mk(0.62, 0.62, 0.32, c.shirt, 0, 0.91, 0, false);
+    f.armL = mk(0.2, 0.58, 0.22, c.skin, -0.42, 1.2, 0, true);
+    f.armR = mk(0.2, 0.58, 0.22, c.skin, 0.42, 1.2, 0, true);
+    mk(0.46, 0.46, 0.46, c.skin, 0, 1.46, 0, false);
+    mk(0.07, 0.09, 0.02, 0x1b1b1b, -0.11, 1.5, 0.235, false);
+    mk(0.07, 0.09, 0.02, 0x1b1b1b, 0.11, 1.5, 0.235, false);
+    mk(0.16, 0.03, 0.02, 0x1b1b1b, 0, 1.38, 0.235, false);
+    g.add(makeHat(c.hat, c.hatc));
+    return f;
+  }
+  function spawnNpcs(m) {
+    (NPC_SETS[m] || []).forEach(function (s) {
+      const P = PEOPLE[s.p], fig = makeFigure(P);
+      scene.add(fig.group);
+      const n = { p: P, fig: fig, x: s.x, y: s.y || 0, z: s.z, hx: s.x, hz: s.z, vy: 0, on: false, was: false, face: Math.random() * 6.28, dx: 0, dz: 0, timer: Math.random() * 2, walk: 0, amp: 0, still: !!s.still, leash: 7, lines: s.lines || P.lines, li: 0 };
+      let k = 0; while (collides(n.x, n.y, n.z) && k++ < H) n.y += 1;
+      fig.group.position.set(n.x, n.y, n.z);
+      npcs.push(n);
+    });
+  }
+  function clearNpcs() {
+    npcs.forEach(function (n) {
+      scene.remove(n.fig.group);
+      n.fig.group.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    });
+    npcs.length = 0; talkNpc = null; bubbleKey = ''; bubble.hidden = true;
+  }
+  function stepEnt(e, axis, amt) {
+    if (!amt) return false;
+    const ox = e.x, oz = e.z;
+    if (axis === 'x') e.x += amt; else if (axis === 'z') e.z += amt; else e.y += amt;
+    if (!collides(e.x, e.y, e.z)) return false;
+    if (axis === 'y') {
+      if (amt < 0) { e.y = Math.floor(e.y) + 1; e.on = true; }
+      else e.y = Math.floor(e.y + HH) - HH - 0.001;
+      e.vy = 0;
+    } else { e.x = ox; e.z = oz; }
+    return true;
+  }
+  function turnTo(n, ang, rate, dt) {
+    let diff = ang - n.face;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    n.face += diff * Math.min(1, dt * rate);
+  }
+  function npcTick(dt) {
+    const p = player;
+    let near = null, nd = 9;
+    npcs.forEach(function (n) {
+      const dx = p.x - n.x, dz = p.z - n.z, d = dx * dx + dz * dz;
+      if (d < nd && Math.abs(p.y - n.y) < 3) { nd = d; near = n; }
+    });
+    if (near !== talkNpc) { talkNpc = near; if (near) near.li = 0; bubbleKey = ''; }
+    npcs.forEach(function (n) {
+      let mx = 0, mz = 0;
+      if (n === near) turnTo(n, Math.atan2(p.x - n.x, p.z - n.z), 8, dt);
+      else if (!n.still) {
+        n.timer -= dt;
+        if (n.timer <= 0) {
+          if (Math.random() < 0.4) { n.dx = 0; n.dz = 0; n.timer = 1 + Math.random() * 2.5; }
+          else { const a = Math.random() * Math.PI * 2; n.dx = Math.sin(a); n.dz = Math.cos(a); n.timer = 1.2 + Math.random() * 2.5; }
+        }
+        const hx = n.hx - n.x, hz = n.hz - n.z, hd = Math.hypot(hx, hz);
+        if (hd > n.leash) { n.dx = hx / hd; n.dz = hz / hd; n.timer = Math.max(n.timer, 0.8); }
+        mx = n.dx; mz = n.dz;
+      }
+      n.vy = Math.max(-30, n.vy - 26 * dt);
+      const b1 = stepEnt(n, 'x', mx * 1.7 * dt), b2 = stepEnt(n, 'z', mz * 1.7 * dt);
+      if ((b1 || b2) && n.was) n.vy = 8.5;
+      n.on = false;
+      stepEnt(n, 'y', n.vy * dt);
+      n.was = n.on;
+      let k = 0; while (collides(n.x, n.y, n.z) && k++ < 3) n.y += 1;
+      const mv = mx !== 0 || mz !== 0;
+      if (mv) { n.walk += dt * 8; turnTo(n, Math.atan2(mx, mz), 10, dt); }
+      n.amp += ((mv ? 1 : 0) - n.amp) * Math.min(1, dt * 10);
+      const sw = Math.sin(n.walk) * 0.7 * n.amp, f = n.fig;
+      f.legL.rotation.x = sw; f.legR.rotation.x = -sw; f.armL.rotation.x = -sw; f.armR.rotation.x = sw;
+      f.group.position.set(n.x, n.y, n.z); f.group.rotation.y = n.face;
+    });
+  }
+  function nextLine() { if (!talkNpc || sheetOpen) return; talkNpc.li++; bubbleKey = ''; blip(620); }
+  function updateBubble() {
+    const n = talkNpc;
+    if (!n || sheetOpen) { bubble.hidden = true; return; }
+    const raw = n.lines[n.li % n.lines.length];
+    const text = typeof raw === 'function' ? raw() : raw;
+    const key = n.p.name + '|' + text;
+    if (key !== bubbleKey) {
+      bubbleKey = key;
+      $('#bb-name').textContent = n.p.name; $('#bb-text').textContent = text;
+      $('#bb-hint').textContent = n.lines.length > 1 ? (coarsePtr ? 'Tap for more' : 'Press T or click for more') : '';
+    }
+    tmpV.set(n.x, n.y + 2.15, n.z).project(camera);
+    if (tmpV.z > 1) { bubble.hidden = true; return; }
+    bubble.hidden = false;
+    const w = app.clientWidth, h = app.clientHeight, bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+    const x = clamp((tmpV.x * 0.5 + 0.5) * w, bw / 2 + 8, w - bw / 2 - 8);
+    const y = clamp((-tmpV.y * 0.5 + 0.5) * h, bh + 8, h - 8);
+    bubble.style.transform = 'translate(' + (x - bw / 2) + 'px,' + (y - bh) + 'px)';
+  }
+  bubble.addEventListener('click', nextLine);
+  $('#b-avatar').addEventListener('click', function () { openSheet('avatar'); });
+  $('#av-rand').addEventListener('click', randomAvatar);
+  $('#b-restart').addEventListener('click', restartMode);
+  let m0 = 'sandbox';
+  try { const sm = localStorage.getItem('blockyard.mode'); if (sm && MODES[sm]) m0 = sm; } catch (e) {}
+  setMode(m0);
+  rebuild(); dirty = false;
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<a href="../../index.html" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 13px system-ui,sans-serif;background:rgba(20,17,43,.85);color:#fff;padding:6px 12px;border-radius:999px;text-decoration:none">← All games</a>
+</body></html>

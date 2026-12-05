@@ -1,0 +1,467 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Night Shift at Glimmerton</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=VT323&display=swap">
+<style>
+/* Layout: security-monitor HUD on top, a five-room camera strip, one card per animatronic, a typing terminal underneath. Title and end screens sit in a fixed overlay. */
+:root{
+  --bg:#080c0d;
+  --panel:#0e1517;
+  --line:#1f2e30;
+  --fg:#cfe3d6;
+  --dim:#6f8a80;
+  --amber:#f0b84a;
+  --danger:#ff4d3d;
+  --ok:#6fe3a0;
+  --display:'Special Elite','Courier New',monospace;
+  --mono:'VT323','Courier New',monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:var(--mono);font-size:21px;line-height:1.2;
+  padding-block:14px 32px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.clock{display:flex;align-items:baseline;gap:6px;color:var(--amber);font-size:64px;line-height:.9}
+.clock small{font-size:28px;color:var(--dim)}
+.where-am-i{display:flex;flex-direction:column;min-width:0;color:var(--dim);font-size:19px}
+.where-am-i b{color:var(--fg);font-weight:400;font-size:24px}
+.power{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:10px}
+.power label{color:var(--dim)}
+.bar{flex:1;height:14px;border:1px solid var(--line);background:#050808;min-width:60px}
+.bar i{display:block;height:100%;width:100%;background:var(--ok);transition:background .2s}
+.power.low .bar i{background:var(--danger)}
+.power b{font-weight:400;width:3.2ch;text-align:right}
+button{
+  font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);
+  padding:5px 12px;cursor:pointer;
+}
+button:hover{border-color:var(--dim)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.cam{position:relative;border:1px solid var(--line);background:#050808}
+canvas{display:block;width:100%;height:clamp(190px,34vw,290px)}
+.rec{position:absolute;right:12px;top:8px;color:var(--danger);font-size:18px;pointer-events:none}
+.threats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.card{
+  min-width:0;background:var(--panel);border:1px solid var(--line);padding:10px 12px 12px;
+  border-top:3px solid var(--c);
+}
+.card h3{margin:0;font-weight:400;font-size:24px;color:var(--c)}
+.card .where{margin:2px 0 6px;color:var(--dim);font-size:19px}
+.card .word{font-size:38px;letter-spacing:.07em;min-height:1.2em;overflow-wrap:anywhere}
+.card .word .done{color:var(--ok)}
+.card .door{height:8px;margin-top:8px;background:#050808;border:1px solid var(--line)}
+.card .door i{display:block;height:100%;background:var(--danger)}
+.card.off{opacity:.5}
+.card.hot{border-color:#5a2a26}
+.card.lock{box-shadow:0 0 0 2px var(--amber)}
+.term{display:flex;flex-direction:column;gap:6px}
+.term label{color:var(--dim);font-size:19px}
+.prompt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#050808;padding:4px 12px}
+.prompt span{color:var(--amber);font-size:34px}
+.prompt input{
+  flex:1;min-width:0;background:transparent;border:0;color:var(--fg);caret-color:var(--amber);
+  font:inherit;font-size:36px;letter-spacing:.07em;padding:4px 0;
+}
+.prompt input:focus-visible{outline:none}
+.prompt:focus-within{border-color:var(--amber)}
+.prompt.miss{border-color:var(--danger);animation:nudge .18s}
+@keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.live{color:var(--dim);font-size:19px}
+.overlay{
+  position:fixed;inset:0;z-index:20;background:rgba(4,7,8,.88);
+  display:flex;align-items:flex-start;justify-content:center;overflow:auto;
+  padding-block:max(20px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.panel{width:100%;max-width:580px;margin:auto 0;background:var(--panel);border:1px solid var(--line);padding:24px}
+.panel h1{margin:0 0 10px;font:400 34px/1.1 var(--display);color:var(--amber);text-wrap:balance}
+.panel p{margin:0 0 12px;max-width:60ch;font-size:22px}
+.panel ul{margin:0 0 18px;padding-left:20px;color:var(--dim)}
+.panel li{margin-bottom:4px}
+.panel .go{
+  background:var(--amber);color:#1a1203;border-color:var(--amber);
+  font-size:26px;padding:8px 22px;
+}
+.panel .go:hover{background:#ffd06e}
+.stats{display:flex;flex-wrap:wrap;gap:8px 26px;margin:6px 0 18px}
+.stats div{display:flex;flex-direction:column;color:var(--dim);font-size:18px}
+.stats b{font-weight:400;font-size:38px;color:var(--fg)}
+.best{color:var(--dim);font-size:19px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.prompt.miss{animation:none}}
+</style>
+
+<main class="wrap">
+  <header class="hud">
+    <div class="clock"><span id="hour">12</span><small>AM</small></div>
+    <div class="where-am-i"><span id="night">Night 1</span><b>Glimmerton Family Fun Barn</b></div>
+    <div class="power" id="power"><label>POWER</label><div class="bar"><i id="powerFill"></i></div><b id="powerPct">100%</b></div>
+    <button id="mute" type="button">Sound on</button>
+  </header>
+
+  <section class="cam" aria-label="Security camera view of the five rooms between the stage and your door">
+    <canvas id="scene"></canvas>
+    <div class="rec">&#9679; REC</div>
+  </section>
+
+  <section class="threats" id="threats"></section>
+
+  <section class="term">
+    <label for="typebox">Type a word to send that animatronic back to the stage. Backspace or Esc drops your target.</label>
+    <div class="prompt" id="prompt"><span>&gt;</span><input id="typebox" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="done"></div>
+    <div class="live" id="live">Sent back 0 &middot; Accuracy 100% &middot; 0 WPM</div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const ROOMS=['Show Stage','Dining Hall','Party Room','East Hall','Your Door'];
+const HOURS=['12','1','2','3','4','5'];
+const HOUR_LEN=40;
+const BEST_KEY='glimmerton-best-seconds';
+const BOTS=[
+  {id:'maurice',name:'Maurice the Moth',short:'Maurice',color:'#ffd27a',wake:0,mult:1,kind:'moth'},
+  {id:'dottie',name:'Dottie the Dachshund',short:'Dottie',color:'#ff8f6b',wake:1,mult:1.12,kind:'dog'},
+  {id:'tobias',name:'Tobias Tin',short:'Tobias',color:'#7ad7ff',wake:2,mult:0.95,kind:'toaster'}
+];
+const WORDS=('pizza balloon confetti cupcake sprinkle jukebox tickets spotlight curtain mascot arcade prize candle frosting wiring flicker static backstage costume handprint cardboard streamer tokens pinwheel crayon lantern vacancy timecard clipboard flashlight battery monitor padlock vent party music stage glitter cheese napkin soda slide camera tunnel shadow whisper clatter hinge rusty gears spring motor ribbon sparkle cookie birthday trophy puppet hallway janitor security paperwork midnight anthem circuit bobbin').split(' ');
+
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const box=$('#typebox'), promptEl=$('#prompt'), ov=$('#overlay');
+const hourEl=$('#hour'), nightEl=$('#night'), powerEl=$('#power'), powerFill=$('#powerFill'), powerPct=$('#powerPct'), liveEl=$('#live');
+const cv=$('#scene'), cx=cv.getContext('2d');
+
+let state='title', night=1, elapsed=0, hour=0, power=100, locked=null, typed='';
+let stats={correct:0,miss:0,words:0}, death=null, endShown=false, last=performance.now()/1000;
+let bots=makeBots();
+
+function makeBots(){return BOTS.map(def=>({def,pos:0,nextMove:0,word:null,doorTimer:0,doorMax:1,awake:false}));}
+const rand=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- audio ---------- */
+let actx=null, muted=false;
+function ac(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return actx; }
+function tone(f,d,type,v,slide){
+  if(muted) return; const a=ac(); if(!a) return;
+  try{
+    const o=a.createOscillator(), g=a.createGain(), t=a.currentTime;
+    o.type=type||'square'; o.frequency.setValueAtTime(f,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,f+slide),t+d);
+    g.gain.setValueAtTime(v||0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+function noise(d,v){
+  if(muted) return; const a=ac(); if(!a) return;
+  try{
+    const n=Math.floor(a.sampleRate*d), buf=a.createBuffer(1,n,a.sampleRate), data=buf.getChannelData(0);
+    for(let i=0;i<n;i++) data[i]=(Math.random()*2-1)*(1-i/n);
+    const s=a.createBufferSource(), g=a.createGain(); s.buffer=buf; g.gain.value=v||0.2; s.connect(g); g.connect(a.destination); s.start();
+  }catch(e){}
+}
+$('#mute').addEventListener('click',()=>{ muted=!muted; $('#mute').textContent=muted?'Sound off':'Sound on'; if(state==='play') box.focus(); });
+
+/* ---------- cards ---------- */
+const cardsEl=$('#threats');
+const cards=BOTS.map(def=>{
+  const el=document.createElement('article');
+  el.className='card off'; el.style.setProperty('--c',def.color);
+  el.innerHTML='<h3></h3><p class="where"></p><div class="word"></div><div class="door" hidden><i></i></div>';
+  el.querySelector('h3').textContent=def.name;
+  cardsEl.appendChild(el);
+  return {el,where:el.querySelector('.where'),word:el.querySelector('.word'),door:el.querySelector('.door'),bar:el.querySelector('.door i'),key:''};
+});
+
+/* ---------- game logic ---------- */
+function interval(b){ return Math.max(2.2,8.6-hour*1.1)*b.def.mult*Math.pow(0.88,night-1)*rand(0.8,1.25); }
+function doorTime(){ return Math.max(2.4,5.2-hour*0.4-(night-1)*0.3); }
+function pickWord(b){
+  let lo=4,hi=7; if(hour>=2){lo=5;hi=8;} if(hour>=4){lo=6;hi=11;}
+  lo+=Math.min(2,night-1); hi+=Math.min(2,night-1);
+  const used=bots.filter(o=>o!==b&&o.word).map(o=>o.word[0]);
+  const ok=WORDS.filter(w=>w.length>=lo&&w.length<=hi&&!used.includes(w[0])&&!bots.some(o=>o.word===w));
+  const pool=ok.length?ok:WORDS.filter(w=>!used.includes(w[0]));
+  const list=pool.length?pool:WORDS;
+  return list[Math.floor(Math.random()*list.length)];
+}
+function start(){
+  ov.hidden=true; state='play'; elapsed=0; hour=0; power=100; locked=null; typed=''; death=null; endShown=false;
+  stats={correct:0,miss:0,words:0}; bots=makeBots();
+  box.disabled=false; box.value=''; box.focus();
+  const a=ac(); if(a&&a.resume) a.resume();
+  last=performance.now()/1000;
+}
+function update(dt){
+  elapsed+=dt; hour=Math.min(5,Math.floor(elapsed/HOUR_LEN));
+  if(elapsed>=HOUR_LEN*6){ win(); return; }
+  let close=0;
+  for(const b of bots){
+    if(b.def.wake>hour) continue;
+    if(!b.awake){ b.awake=true; b.nextMove=interval(b)+3; }
+    if(b.pos<4){
+      b.nextMove-=dt;
+      if(b.nextMove<=0){
+        b.pos++; b.nextMove=interval(b);
+        tone(110+b.pos*45,0.18,'triangle',0.07);
+        if(b.pos===1) b.word=pickWord(b);
+        if(b.pos===4){ b.doorMax=doorTime(); b.doorTimer=b.doorMax; tone(420,0.25,'sawtooth',0.06,-200); }
+      }
+    }else{
+      b.doorTimer-=dt;
+      if(b.doorTimer<=0){ die('bot',b); return; }
+    }
+    if(b.pos>=3) close++;
+  }
+  power-=(0.055+0.12*close)*dt*(1+(night-1)*0.15);
+  if(power<=0){ power=0; die('power',null); }
+}
+function die(cause,bot){
+  if(state!=='play') return;
+  state='dead'; saveBest();
+  const nearest=bot||bots.filter(b=>b.awake).sort((a,b)=>b.pos-a.pos)[0]||bots[0];
+  death={cause,bot:nearest,t0:performance.now()/1000,hour};
+  noise(0.7,0.25); tone(90,0.7,'sawtooth',0.1,-50);
+  box.blur(); box.disabled=true;
+}
+function win(){
+  if(state!=='play') return;
+  state='win'; elapsed=HOUR_LEN*6; saveBest();
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,0.35,'triangle',0.08),i*140));
+  box.blur(); box.disabled=true; showEnd();
+}
+function success(b){
+  b.pos=0; b.word=null; b.nextMove=interval(b)+2; locked=null; typed=''; stats.words++;
+  tone(660,0.09,'square',0.06); setTimeout(()=>tone(990,0.12,'square',0.06),80);
+}
+function miss(){
+  stats.miss++; power=Math.max(0,power-0.8);
+  tone(140,0.12,'sawtooth',0.07);
+  promptEl.classList.remove('miss'); void promptEl.offsetWidth; promptEl.classList.add('miss');
+}
+box.addEventListener('input',()=>{
+  if(state!=='play'){ box.value=''; return; }
+  const v=box.value.toLowerCase().replace(/[^a-z]/g,'');
+  if(v.length<typed.length || !v.startsWith(typed)){
+    if(v.length<typed.length && typed.startsWith(v)){ typed=v; if(!typed) locked=null; }
+    box.value=typed; return;
+  }
+  for(const c of v.slice(typed.length)){
+    if(!locked){
+      const cand=bots.filter(b=>b.pos>=1&&b.word&&b.word[0]===c).sort((a,b)=>b.pos-a.pos)[0];
+      if(cand){ locked=cand; typed=c; stats.correct++; tone(880,0.03,'square',0.04); }
+      else { miss(); break; }
+    }else if(locked.word[typed.length]===c){
+      typed+=c; stats.correct++; tone(880,0.03,'square',0.04);
+      if(typed===locked.word){ success(locked); break; }
+    }else{ miss(); break; }
+  }
+  box.value=typed;
+});
+box.addEventListener('keydown',e=>{ if(e.key==='Escape'){ locked=null; typed=''; box.value=''; } });
+document.addEventListener('pointerdown',e=>{ if(state==='play'&&!e.target.closest('button')) setTimeout(()=>box.focus(),0); });
+
+/* ---------- best time, end screens ---------- */
+function getBest(){ try{ return +localStorage.getItem(BEST_KEY)||0; }catch(e){ return 0; } }
+function saveBest(){ try{ if(Math.floor(elapsed)>getBest()) localStorage.setItem(BEST_KEY,String(Math.floor(elapsed))); }catch(e){} }
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function summary(){
+  const tot=stats.correct+stats.miss, acc=tot?Math.round(stats.correct/tot*100):100;
+  const wpm=elapsed>5?Math.round(stats.correct/5/(elapsed/60)):0;
+  return {acc,wpm};
+}
+function showOverlay(html){ ov.innerHTML=html; ov.hidden=false; const b=ov.querySelector('button'); if(b) b.focus({preventScroll:true}); }
+function statsHtml(){
+  const s=summary();
+  return `<div class="stats"><div>Words sent back<b>${stats.words}</b></div><div>Accuracy<b>${s.acc}%</b></div><div>Speed<b>${s.wpm} WPM</b></div><div>Survived<b>${fmt(elapsed)}</b></div></div>`;
+}
+function showTitle(){
+  const best=getBest();
+  showOverlay(`<div class="panel">
+    <h1>Night Shift at Glimmerton</h1>
+    <p>You are the new night guard at Glimmerton Family Fun Barn. After midnight the stage crew wakes up and wanders toward your office. Survive until 6 AM.</p>
+    <ul>
+      <li>When an animatronic wakes up, a word appears on its card. Type it to send it back to the stage.</li>
+      <li>Start typing and you lock onto that animatronic. Backspace or Esc to switch targets.</li>
+      <li>Each wrong key drains power. At zero, the lights go out.</li>
+      <li>One at your door has only a few seconds left. Watch the red bar.</li>
+    </ul>
+    <button class="go" type="button" data-act="start">Clock in</button>
+    ${best?`<div class="best">Longest shift so far: ${fmt(best)}</div>`:''}
+  </div>`);
+}
+function showEnd(){
+  if(state==='win'){
+    showOverlay(`<div class="panel">
+      <h1>6 AM. Shift over.</h1>
+      <p>The doors unlock and the sun is up. Night ${night} survived.</p>
+      ${statsHtml()}
+      <button class="go" type="button" data-act="next">Start night ${night+1}</button>
+      <div class="best">Later nights have faster crews and longer words.</div>
+    </div>`);
+  }else{
+    const h=HOURS[death.hour]+' AM';
+    const why=death.cause==='power'
+      ?`The power ran out at ${h}. The lights went out and the hall went quiet.`
+      :`${death.bot.def.name} reached your door at ${h}.`;
+    showOverlay(`<div class="panel">
+      <h1>Caught at ${h}</h1>
+      <p>${why}</p>
+      ${statsHtml()}
+      <button class="go" type="button" data-act="retry">Try night ${night} again</button>
+      <div class="best">Longest shift so far: ${fmt(getBest())}</div>
+    </div>`);
+  }
+}
+ov.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  if(b.dataset.act==='next') night++;
+  start();
+});
+
+/* ---------- drawing ---------- */
+let W=1,H=1,dpr=1;
+function resize(){
+  const r=cv.getBoundingClientRect(); dpr=Math.min(2,window.devicePixelRatio||1);
+  W=Math.max(1,r.width); H=Math.max(1,r.height);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cx.setTransform(dpr,0,0,dpr,0,0);
+}
+if(window.ResizeObserver) new ResizeObserver(resize).observe(cv); window.addEventListener('resize',resize); resize();
+
+function drawBot(c,x,y,s,def,mode,t,idx){
+  c.save(); c.translate(x,y);
+  c.lineWidth=Math.max(1.5,s*0.1); c.strokeStyle=def.color; c.fillStyle='#050808'; c.lineJoin='round'; c.lineCap='round';
+  const k=def.kind;
+  if(k==='moth'){
+    c.beginPath(); c.moveTo(-s*0.3,-s*0.6); c.quadraticCurveTo(-s*0.6,-s*1.4,-s,-s*1.2); c.stroke();
+    c.beginPath(); c.moveTo(s*0.3,-s*0.6); c.quadraticCurveTo(s*0.6,-s*1.4,s,-s*1.2); c.stroke();
+    for(const sg of [-1,1]){ c.beginPath(); c.ellipse(sg*s*1.05,s*0.1,s*0.5,s*0.85,sg*0.35,0,Math.PI*2); c.fill(); c.stroke(); }
+  }else if(k==='dog'){
+    for(const sg of [-1,1]){ c.beginPath(); c.ellipse(sg*s*0.95,s*0.35,s*0.3,s*0.75,sg*0.15,0,Math.PI*2); c.fill(); c.stroke(); }
+  }else{
+    c.beginPath(); c.moveTo(-s*0.4,-s*0.85); c.lineTo(-s*0.4,-s*1.2); c.moveTo(s*0.4,-s*0.85); c.lineTo(s*0.4,-s*1.2); c.stroke();
+  }
+  c.beginPath();
+  if(k==='toaster'){ c.rect(-s*0.95,-s*0.85,s*1.9,s*1.7); } else { c.arc(0,0,s*0.85,0,Math.PI*2); }
+  c.fill(); c.stroke();
+  if(k==='dog'){
+    c.beginPath(); c.ellipse(0,s*0.45,s*0.45,s*0.3,0,0,Math.PI*2); c.stroke();
+    c.beginPath(); c.arc(0,s*0.38,s*0.1,0,Math.PI*2); c.fillStyle=def.color; c.fill();
+  }
+  if(k==='toaster'){ c.beginPath(); c.moveTo(-s*0.5,s*0.55); c.lineTo(s*0.5,s*0.55); c.stroke(); }
+  const ey=-s*0.15, ex=s*0.35;
+  if(mode==='closed'){
+    c.beginPath(); c.moveTo(-ex-s*0.15,ey); c.lineTo(-ex+s*0.15,ey); c.moveTo(ex-s*0.15,ey); c.lineTo(ex+s*0.15,ey); c.stroke();
+  }else{
+    const r=s*(mode==='scare'?0.27:0.17)*(0.9+0.1*Math.sin(t*9+idx*2));
+    c.fillStyle=def.color; c.shadowColor=def.color; c.shadowBlur=s*0.8;
+    c.beginPath(); c.arc(-ex,ey,r,0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(ex,ey,r,0,Math.PI*2); c.fill();
+    c.shadowBlur=0;
+    if(mode==='scare'){
+      c.strokeStyle=def.color; c.lineWidth=s*0.07; c.beginPath();
+      const n=8, w=s*1.1;
+      for(let i=0;i<=n;i++){ const px=-w/2+i*w/n, py=s*0.32+(i%2?s*0.24:0); if(i) c.lineTo(px,py); else c.moveTo(px,py); }
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+function drawScene(t){
+  const g=cx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0c1416'); g.addColorStop(1,'#060909');
+  cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  const n=5, cw=W/n, pad=Math.max(4,W*0.008);
+  const anyDoor=bots.some(b=>b.pos===4&&b.def.wake<=hour);
+  const fs=Math.round(Math.max(13,Math.min(20,W*0.026)));
+  cx.font=fs+'px VT323, monospace'; cx.textBaseline='top';
+  for(let i=0;i<n;i++){
+    const x=i*cw+pad, y=pad, w=cw-pad*2, h=H-pad*2;
+    cx.fillStyle='#0a1113'; cx.fillRect(x,y,w,h);
+    if(i===4&&anyDoor){ cx.fillStyle=`rgba(255,60,40,${0.12+0.1*Math.sin(t*10)})`; cx.fillRect(x,y,w,h); }
+    cx.strokeStyle='#1f2e30'; cx.lineWidth=1.5; cx.strokeRect(x,y,w,h);
+    if(i===4){
+      cx.strokeStyle='#f0b84a'; cx.lineWidth=2;
+      const dw=w*0.45, dh=h*0.62; cx.strokeRect(x+(w-dw)/2,y+h-dh-pad,dw,dh);
+      cx.fillStyle='#f0b84a'; cx.beginPath(); cx.arc(x+(w+dw)/2-6,y+h-dh/2-pad,2.5,0,Math.PI*2); cx.fill();
+    }
+    cx.fillStyle=i===4?'#f0b84a':'#6f8a80'; cx.fillText(ROOMS[i].toUpperCase(),x+6,y+5);
+  }
+  const s=Math.min(cw*0.15,H*0.16);
+  const offX=[-0.26,0.0,0.26], offY=[-0.06,0.14,-0.06];
+  bots.forEach((b,i)=>{
+    const awake=b.def.wake<=hour&&b.awake;
+    const px=(b.pos+0.5)*cw+offX[i]*cw, py=H*0.56+offY[i]*H;
+    cx.globalAlpha=b.pos===0?(awake?0.6:0.35):1;
+    drawBot(cx,px,py,s,b.def,b.pos>=1?'open':'closed',t,i);
+    cx.globalAlpha=1;
+    if(locked===b){ cx.strokeStyle='#f0b84a'; cx.lineWidth=1.5; cx.beginPath(); cx.arc(px,py,s*1.7,0,Math.PI*2); cx.stroke(); }
+  });
+  for(let i=0;i<70;i++){ cx.fillStyle=`rgba(210,235,220,${Math.random()*0.09})`; cx.fillRect(Math.random()*W,Math.random()*H,rand(1,3),1); }
+  cx.fillStyle='rgba(0,0,0,0.16)'; for(let y=0;y<H;y+=4) cx.fillRect(0,y,W,1);
+  const by=((t*50)%(H+60))-30; cx.fillStyle='rgba(200,230,215,0.035)'; cx.fillRect(0,by,W,30);
+  const v=cx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,W*0.65); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.5)');
+  cx.fillStyle=v; cx.fillRect(0,0,W,H);
+  if(anyDoor&&!reduce){ cx.fillStyle=`rgba(255,40,20,${0.04+0.04*Math.sin(t*12)})`; cx.fillRect(0,0,W,H); }
+}
+function drawScare(t){
+  const el=t-death.t0;
+  const sh=reduce?0:(Math.random()-0.5)*26*Math.max(0,1-el/1.4);
+  cx.fillStyle=(!reduce&&Math.floor(el*20)%2===0)?'#2a0504':'#000'; cx.fillRect(0,0,W,H);
+  const s=Math.min(W*0.3,H*0.4);
+  drawBot(cx,W/2+sh,H*0.52+sh*0.5,s,death.bot.def,'scare',t,0);
+  for(let i=0;i<120;i++){ cx.fillStyle=`rgba(255,255,255,${Math.random()*0.12})`; cx.fillRect(Math.random()*W,Math.random()*H,rand(1,4),1); }
+}
+
+/* ---------- HUD ---------- */
+function hud(){
+  const h=state==='win'?'6':HOURS[hour]; if(hourEl.textContent!==h) hourEl.textContent=h;
+  nightEl.textContent='Night '+night;
+  const p=Math.max(0,Math.round(power));
+  powerFill.style.width=power+'%'; powerPct.textContent=p+'%'; powerEl.classList.toggle('low',power<25);
+  const s=summary(); liveEl.textContent=`Sent back ${stats.words} · Accuracy ${s.acc}% · ${s.wpm} WPM`;
+  bots.forEach((b,i)=>{
+    const c=cards[i], awake=b.def.wake<=hour;
+    let where, wordHtml='&nbsp;', cls='card';
+    if(!awake){ where='Powered down until '+HOURS[b.def.wake]+' AM'; cls+=' off'; }
+    else if(b.pos===0){ where='Dormant on the stage'; cls+=' off'; }
+    else{
+      where=ROOMS[b.pos];
+      const tp=locked===b?typed:'';
+      wordHtml='<span class="done">'+tp+'</span>'+b.word.slice(tp.length);
+      if(b.pos>=3) cls+=' hot';
+      if(locked===b) cls+=' lock';
+    }
+    const key=cls+'|'+where+'|'+wordHtml;
+    if(c.key!==key){ c.key=key; c.el.className=cls; c.where.textContent=where; c.word.innerHTML=wordHtml; }
+    const atDoor=awake&&b.pos===4;
+    c.door.hidden=!atDoor;
+    if(atDoor) c.bar.style.width=Math.max(0,b.doorTimer/b.doorMax*100)+'%';
+  });
+}
+
+/* ---------- main loop ---------- */
+function frame(now){
+  const t=now/1000, dt=Math.min(0.1,t-last); last=t;
+  if(state==='play') update(dt);
+  if(state==='dead'&&death){
+    drawScare(t);
+    if(!endShown&&t-death.t0>1.5){ endShown=true; showEnd(); }
+  }else drawScene(t);
+  hud();
+  requestAnimationFrame(frame);
+}
+showTitle();
+requestAnimationFrame(frame);
+})();
+</script>
+
+<a href="../../index.html" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 13px system-ui,sans-serif;background:rgba(20,17,43,.85);color:#fff;padding:6px 12px;border-radius:999px;text-decoration:none">← All games</a>
+</body></html>

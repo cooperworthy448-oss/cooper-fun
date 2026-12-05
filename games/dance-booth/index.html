@@ -1,0 +1,1087 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dance Booth</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed stage with a control rail (right on desktop, below the stage on phones).
+   Single dark look by choice: it is a dance floor, lit by the beat. */
+:root {
+  --ink: #0e0c16;
+  --rail: #151221;
+  --line: #2b2640;
+  --text: #f0ecf8;
+  --muted: #9b94b3;
+  --hot: #ff5c8a;
+  --cool: #5ee0d0;
+  --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --mono: "DM Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+.app { height: 100%; display: grid; grid-template-rows: minmax(260px, 46%) minmax(0, 1fr); }
+@media (min-width: 880px) {
+  .app { grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr) 350px; }
+}
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #1a1428; touch-action: none; cursor: grab; }
+.stage:active { cursor: grabbing; }
+#bg { position: absolute; inset: 0; background:
+  radial-gradient(ellipse at 50% 108%, #5a1f58 0%, transparent 58%),
+  radial-gradient(ellipse at 18% 8%, #1d3a55 0%, transparent 55%),
+  linear-gradient(#171127, #0e0c16);
+  background-size: cover; background-position: center; }
+#bg video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#flash { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255,92,138,.55), transparent 62%); mix-blend-mode: screen; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 12px; display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 12px; color: var(--text); text-shadow: 0 1px 8px rgba(0,0,0,.7); pointer-events: none; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .08s, transform .08s; }
+.dots i.on { background: var(--hot); transform: scale(1.35); }
+#status { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; padding: 0 16px; font-family: var(--mono); font-size: 12px;
+  color: var(--text); text-shadow: 0 1px 8px #000; pointer-events: none; min-height: 1.4em; }
+.drop { position: absolute; inset: 10px; border: 2px dashed var(--cool); border-radius: 10px; display: none; align-items: center; justify-content: center;
+  background: rgba(14,12,22,.6); font-size: 18px; font-weight: 600; pointer-events: none; }
+.stage.over .drop { display: flex; }
+
+.rail { background: var(--rail); border-top: 1px solid var(--line); overflow-y: auto; min-height: 0;
+  padding-block: 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 880px) { .rail { border-top: 0; border-left: 1px solid var(--line); } }
+h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
+.lede { margin: 4px 0 0; color: var(--muted); }
+section { padding-block: 14px; border-top: 1px solid var(--line); margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+h2 { margin: 0; font-family: var(--mono); font-weight: 500; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--cool); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn, button { font: inherit; font-weight: 600; color: var(--text); background: #221d33; border: 1px solid var(--line); border-radius: 6px;
+  padding: 8px 12px; cursor: pointer; min-height: 38px; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover, button:hover { border-color: var(--hot); }
+.btn:focus-visible, button:focus-visible, input:focus-visible + .btn, input[type=range]:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+button.primary, .btn.primary { background: var(--hot); border-color: var(--hot); color: #1a0710; }
+button.ghost { background: transparent; color: var(--muted); font-weight: 400; }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.name { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 34px; padding: 6px 12px; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--cool); border-color: var(--cool); color: #06201c; }
+label.field { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 10px; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--hot); min-width: 0; }
+.time { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+.check { display: flex; gap: 8px; align-items: center; color: var(--text); }
+.hint { margin: 0; color: var(--muted); font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) { .dots i { transition: none; } }
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <div id="bg"></div>
+    <canvas id="gl" aria-label="3D dance floor"></canvas>
+    <div id="flash"></div>
+    <div class="hud"><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><span id="bpm">-- BPM</span><span id="dname" style="color:var(--cool)"></span></div>
+    <div id="status" role="status"></div>
+    <div class="drop">Drop a model, backdrop or song</div>
+  </div>
+
+  <aside class="rail">
+    <h1>Dance Booth</h1>
+    <p class="lede">Import a 3D model, a backdrop and a song. The dancer moves to the beat.</p>
+
+    <section>
+      <h2>Dancer</h2>
+      <div class="row">
+        <label class="btn file primary" for="modelFile"><input type="file" id="modelFile" accept=".glb,.gltf,.fbx,.obj,.zip,application/zip">Import 3D model</label>
+        <button type="button" class="ghost" id="turnBtn">Turn around</button>
+        <button type="button" class="ghost" id="resetModel">Use robot</button>
+      </div>
+      <div class="name" id="modelName">Built-in robot</div>
+      <label class="check" id="animRow" hidden><input type="checkbox" id="useClip"> <span>Play the model's own animation</span></label>
+      <p class="hint">GLB, GLTF, FBX, OBJ, or a ZIP holding the model with its textures. Humanoid rigs get arm, spine and head moves. Anything else dances as one body. If the knees or elbows bend backwards, press Turn around.</p>
+    </section>
+
+    <section>
+      <h2>Backdrop</h2>
+      <div class="row">
+        <label class="btn file" for="bgFile"><input type="file" id="bgFile" accept="image/*,video/*">Import image or video</label>
+        <button type="button" class="ghost" id="resetBg">Reset</button>
+      </div>
+      <div class="name" id="bgName">Default stage</div>
+    </section>
+
+    <section>
+      <h2>Music</h2>
+      <div class="row">
+        <label class="btn file" for="audioFile"><input type="file" id="audioFile" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac">Import song</label>
+        <div class="chips" role="group" aria-label="Music source">
+          <button type="button" class="chip" id="srcDemo" aria-pressed="true">Demo beat</button>
+          <button type="button" class="chip" id="srcTrack" aria-pressed="false" disabled>My song</button>
+        </div>
+      </div>
+      <div class="name" id="audioName">Built-in 120 BPM loop</div>
+      <div class="row">
+        <button type="button" class="primary" id="play">Play</button>
+      </div>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek" disabled>
+      <div class="time"><span id="tNow">0:00</span><span id="tTotal">0:00</span></div>
+      <label class="field">Volume <input type="range" id="vol" min="0" max="100" value="80"></label>
+    </section>
+
+    <section>
+      <h2>Moves</h2>
+      <div class="chips" role="group" aria-label="Dance style" id="styles">
+        <button type="button" class="chip" data-s="auto" aria-pressed="true">Auto mix</button>
+        <button type="button" class="chip" data-s="groove" aria-pressed="false">Groove</button>
+        <button type="button" class="chip" data-s="bounce" aria-pressed="false">Bounce</button>
+        <button type="button" class="chip" data-s="spin" aria-pressed="false">Spin</button>
+        <button type="button" class="chip" data-s="disco" aria-pressed="false">Disco</button>
+        <button type="button" class="chip" data-s="robot" aria-pressed="false">Robot</button>
+        <button type="button" class="chip" data-s="floss" aria-pressed="false">Floss</button>
+        <button type="button" class="chip" data-s="headbang" aria-pressed="false">Headbang</button>
+        <button type="button" class="chip" data-s="moonwalk" aria-pressed="false">Moonwalk</button>
+        <button type="button" class="chip" data-s="rave" aria-pressed="false">Rave</button>
+        <button type="button" class="chip" data-s="twist" aria-pressed="false">Twist</button>
+        <button type="button" class="chip" data-s="runman" aria-pressed="false">Running man</button>
+        <button type="button" class="chip" data-s="sprinkler" aria-pressed="false">Sprinkler</button>
+        <button type="button" class="chip" data-s="hype" aria-pressed="false">Fist pump</button>
+        <button type="button" class="chip" data-s="charleston" aria-pressed="false">Charleston</button>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="flipBtn" aria-keyshortcuts="F">Flip</button>
+        <div class="chips" role="group" aria-label="Flip type" id="flipTypes">
+          <button type="button" class="chip" data-f="back" aria-pressed="true">Back</button>
+          <button type="button" class="chip" data-f="front" aria-pressed="false">Front</button>
+          <button type="button" class="chip" data-f="side" aria-pressed="false">Side</button>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="autoFlip"> <span>Random flip every 16 beats</span></label>
+      <label class="field">Intensity <input type="range" id="intensity" min="20" max="200" value="100"></label>
+      <p class="hint">Auto mix changes the move every 8 beats and blends between them. Press F to flip. Drag the stage to orbit, scroll to zoom.</p>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSCurve.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $('status'), statusTimer = 0;
+  function say(t, ms) {
+    statusEl.textContent = t; clearTimeout(statusTimer);
+    if (ms !== 0) statusTimer = setTimeout(function () { statusEl.textContent = ''; }, ms || 4500);
+  }
+  if (typeof THREE === 'undefined') { say('The 3D library could not load. Check your connection and reload.', 0); return; }
+
+  /* ---------- renderer / scene ---------- */
+  var stage = $('stage'), canvas = $('gl');
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  var cam = { az: 0, el: 0.1, dist: 5.2 };
+  var target = new THREE.Vector3(0, 1.0, 0);
+  function placeCam() {
+    camera.position.set(
+      target.x + cam.dist * Math.cos(cam.el) * Math.sin(cam.az),
+      target.y + cam.dist * Math.sin(cam.el),
+      target.z + cam.dist * Math.cos(cam.el) * Math.cos(cam.az));
+    camera.lookAt(target);
+  }
+  function resize() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w / h < 0.9 ? 52 : 40;
+    camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2450, 0.95));
+  var key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(2, 4, 3); scene.add(key);
+  var rimA = new THREE.PointLight(0xff5c8a, 1.2, 12); rimA.position.set(-2.6, 2.4, -2); scene.add(rimA);
+  var rimB = new THREE.PointLight(0x5ee0d0, 1.2, 12); rimB.position.set(2.6, 2.2, -2); scene.add(rimB);
+
+  function radialTex(stops) {
+    var c = document.createElement('canvas'); c.width = c.height = 128;
+    var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); });
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+  var floorGlow = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48),
+    new THREE.MeshBasicMaterial({ map: radialTex([[0, 'rgba(255,92,138,0.85)'], [0.55, 'rgba(94,224,208,0.25)'], [1, 'rgba(0,0,0,0)']]),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = 0.005; scene.add(floorGlow);
+  var blob = new THREE.Mesh(new THREE.CircleGeometry(0.8, 32),
+    new THREE.MeshBasicMaterial({ map: radialTex([[0, 'rgba(0,0,0,0.65)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.012; scene.add(blob);
+
+  /* ---------- camera orbit ---------- */
+  var drag = null;
+  stage.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    cam.az -= (e.clientX - drag.x) * 0.008;
+    cam.el = Math.max(-0.1, Math.min(0.9, cam.el + (e.clientY - drag.y) * 0.005));
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  function endDrag() { drag = null; }
+  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    cam.dist = Math.max(2.6, Math.min(10, cam.dist * (1 + Math.sign(e.deltaY) * 0.08)));
+  }, { passive: false });
+
+  /* ---------- dancer ---------- */
+  var dancer = new THREE.Group(); scene.add(dancer);
+  dancer.rotation.order = 'YXZ';
+  var current = null;   // { holder, rig, robot, mixer, clips }
+  var useClip = false;
+
+  function M(color, emissive) {
+    return new THREE.MeshStandardMaterial({ color: color, roughness: 0.45, metalness: 0.3, emissive: emissive || 0x000000, emissiveIntensity: emissive ? 0.9 : 0 });
+  }
+  function mkpart(o) { return { bone: o, rest: o.quaternion.clone() }; }
+  function part(rig, key, obj) { rig[key] = mkpart(obj); }
+
+  function buildRobot() {
+    var root = new THREE.Group(), rig = { spines: [] };
+    var body = M(0xd9d5e8), dark = M(0x2a2538), hot = M(0xff5c8a, 0xff2d6a), cool = M(0x5ee0d0, 0x20c9b5);
+    function box(w, h, d, mat, x, y, z) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
+    function cyl(r, l, mat, y) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 16), mat); m.position.y = y; return m; }
+    function ball(r, mat, x, y, z) { var m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat); m.position.set(x || 0, y || 0, z || 0); return m; }
+
+    var hips = new THREE.Group(); hips.position.set(0, 0.98, 0); root.add(hips);
+    hips.add(box(0.46, 0.18, 0.28, dark, 0, 0, 0));
+    var spine = new THREE.Group(); spine.position.y = 0.1; hips.add(spine);
+    spine.add(box(0.54, 0.5, 0.3, body, 0, 0.27, 0));
+    spine.add(box(0.3, 0.06, 0.02, hot, 0, 0.34, 0.16));
+    spine.add(box(0.2, 0.04, 0.02, cool, 0, 0.24, 0.16));
+    var head = new THREE.Group(); head.position.y = 0.58; spine.add(head);
+    head.add(cyl(0.05, 0.1, dark, 0.02));
+    head.add(box(0.32, 0.27, 0.28, body, 0, 0.19, 0));
+    head.add(box(0.24, 0.09, 0.02, cool, 0, 0.21, 0.15));
+    head.add(cyl(0.012, 0.14, dark, 0.39)); head.add(ball(0.03, hot, 0, 0.47, 0));
+    part(rig, 'hips', hips); rig.spines.push(mkpart(spine)); part(rig, 'head', head);
+
+    [['L', 1], ['R', -1]].forEach(function (s) {
+      var arm = new THREE.Group(); arm.position.set(s[1] * 0.37, 0.47, 0); spine.add(arm);
+      arm.add(ball(0.08, dark)); arm.add(cyl(0.055, 0.32, body, -0.16));
+      var fore = new THREE.Group(); fore.position.y = -0.33; arm.add(fore);
+      fore.add(ball(0.06, dark)); fore.add(cyl(0.048, 0.28, body, -0.14)); fore.add(ball(0.075, hot, 0, -0.3, 0));
+      var hand = new THREE.Group(); hand.position.y = -0.3; fore.add(hand);
+      part(rig, 'arm' + s[0], arm); part(rig, 'fore' + s[0], fore); part(rig, 'hand' + s[0], hand);
+      var leg = new THREE.Group(); leg.position.set(s[1] * 0.13, -0.09, 0); hips.add(leg);
+      leg.add(ball(0.08, dark)); leg.add(cyl(0.07, 0.42, body, -0.21));
+      var shin = new THREE.Group(); shin.position.y = -0.43; leg.add(shin);
+      shin.add(ball(0.065, dark)); shin.add(cyl(0.058, 0.4, body, -0.2));
+      var foot = new THREE.Group(); foot.position.y = -0.42; shin.add(foot);
+      foot.add(box(0.15, 0.07, 0.27, dark, 0, 0, 0.05));
+      part(rig, 'leg' + s[0], leg); part(rig, 'shin' + s[0], shin); part(rig, 'foot' + s[0], foot);
+    });
+    root.userData.rig = rig;
+    return root;
+  }
+
+  function mapBones(model) {
+    var rig = { spines: [] }, n = 0;
+    model.traverse(function (o) {
+      if (!o.isBone) return;
+      var nm = o.name.toLowerCase().replace(/^.*[:|]/, '').replace(/[^a-z0-9._\-]/g, '');
+      var side = /left/.test(nm) ? 'L' : /right/.test(nm) ? 'R' : /(^|[._\-])l($|[._\-])/.test(nm) ? 'L' : /(^|[._\-])r($|[._\-])/.test(nm) ? 'R' : '';
+      var k = null;
+      if (/hand$/.test(nm)) k = side && 'hand' + side;
+      else if (/hand|finger|thumb|index|middle|ring|pinky|shoulder|clavicle|toe|twist|roll/.test(nm)) k = null;
+      else if (/forearm|lowerarm/.test(nm)) k = side && 'fore' + side;
+      else if (/upperarm|(^|[._\-])arm($|[._\-\d])|arm$/.test(nm)) k = side && 'arm' + side;
+      else if (/upleg|thigh|upperleg/.test(nm)) k = side && 'leg' + side;
+      else if (/foot$|ankle$/.test(nm)) k = side && 'foot' + side;
+      else if (/lowerleg|calf|shin|[a-z]leg$|(^|[._\-])leg$/.test(nm)) k = side && 'shin' + side;
+      else if (/hips|pelvis/.test(nm)) k = 'hips';
+      else if (/neck/.test(nm)) k = 'neck';
+      else if (/(^|[._\-])head$|^head/.test(nm)) k = 'head';
+      else if (/spine|chest/.test(nm)) { if (rig.spines.length < 3) { rig.spines.push(mkpart(o)); n++; } return; }
+      if (k && !rig[k]) { rig[k] = mkpart(o); n++; }
+    });
+    return n >= 2 && (rig.hips || rig.spines.length) ? rig : null;
+  }
+
+  var ZAX = new THREE.Vector3(0, 0, 1), XAX = new THREE.Vector3(1, 0, 0);
+  /* Measures each bone's rest pose in the dancer's own frame, so moves can be described
+     in plain directions (up, forward, left) whatever the rig's local axes are. */
+  function finalizeRig(rig, holder) {
+    holder.updateMatrixWorld(true);
+    var hq = holder.getWorldQuaternion(new THREE.Quaternion()).invert();
+    var hinv = new THREE.Matrix4().copy(holder.matrixWorld).invert();
+    var parts = [];
+    Object.keys(rig).forEach(function (k) {
+      var v = rig[k];
+      if (Array.isArray(v)) v.forEach(function (p) { parts.push(p); });
+      else if (v && v.bone) parts.push(v);
+    });
+    parts.forEach(function (p) {
+      var pq = new THREE.Quaternion();
+      if (p.bone.parent) p.bone.parent.getWorldQuaternion(pq);
+      p.Pm = hq.clone().multiply(pq); p.PmInv = p.Pm.clone().invert();
+      p.pos = new THREE.Vector3().setFromMatrixPosition(p.bone.matrixWorld).applyMatrix4(hinv);
+    });
+    var hx = rig.hips ? rig.hips.pos.x : 0;
+    ['L', 'R'].forEach(function (s) {
+      var a = rig['arm' + s], f = rig['fore' + s], h = rig['hand' + s];
+      if (!a) return;
+      a.sgn = a.pos.x - hx >= 0 ? 1 : -1;
+      if (!f) return;
+      a.restDir = f.pos.clone().sub(a.pos).normalize();
+      var rf = h ? h.pos.clone().sub(f.pos) : f.pos.clone().sub(a.pos);
+      f.axis = rf.clone().cross(ZAX);
+      if (f.axis.lengthSq() < 1e-8) f.axis.set(1, 0, 0);
+      f.axis.normalize();
+    });
+    var lens = [];
+    ['L', 'R'].forEach(function (s) {
+      var l = rig['leg' + s], k = rig['shin' + s], ft = rig['foot' + s];
+      if (l && k && ft) lens.push(l.pos.distanceTo(k.pos) + k.pos.distanceTo(ft.pos));
+    });
+    rig.hasLegs = !!(rig.hips && lens.length === 2);
+    rig.legLen = rig.hasLegs ? (lens[0] + lens[1]) / 2 : 0;
+    if (rig.hips) {
+      rig.hips.restPos = rig.hips.bone.position.clone();
+      var par = rig.hips.bone.parent, dv = new THREE.Vector3(0, -1, 0);
+      if (par) {
+        var inv = new THREE.Matrix4().copy(hinv).multiply(par.matrixWorld).invert();
+        dv.applyMatrix3(new THREE.Matrix3().setFromMatrix4(inv));
+      }
+      rig.hips.dropVec = dv;
+    }
+  }
+
+  function disposeObj(o) {
+    o.traverse(function (c) {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) (Array.isArray(c.material) ? c.material : [c.material]).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+    });
+  }
+
+  var _dv = new THREE.Vector3(), _dw = new THREE.Vector3();
+  /* Angle (about y) that the model's forward points away from +z. Forward = (left - right) x up. */
+  function detectYaw(rig) {
+    var pairs = [['legL', 'legR'], ['shinL', 'shinR'], ['armL', 'armR'], ['foreL', 'foreR']];
+    for (var i = 0; i < pairs.length; i++) {
+      var a = rig[pairs[i][0]], b = rig[pairs[i][1]];
+      if (!a || !b) continue;
+      _dv.setFromMatrixPosition(a.bone.matrixWorld); _dw.setFromMatrixPosition(b.bone.matrixWorld);
+      var vx = _dv.x - _dw.x, vz = _dv.z - _dw.z;
+      if (vx * vx + vz * vz > 1e-8) return Math.atan2(-vz, vx);
+    }
+    return 0;
+  }
+  function turnAround() {
+    var c = current;
+    if (!c || c.robot || !c.fix) { say('The robot already faces you. Import a model to use this.'); return; }
+    var rig = c.rig, keep = { p: dancer.position.clone(), r: dancer.rotation.clone(), s: dancer.scale.clone() };
+    if (c.mixer && useClip) { useClip = false; $('useClip').checked = false; c.clipDirty = true; }
+    if (rig) {   // back to the rest pose, so the new orientation is measured cleanly
+      Object.keys(rig).forEach(function (k) {
+        var v = rig[k];
+        (Array.isArray(v) ? v : (v && v.bone ? [v] : [])).forEach(function (p) { p.bone.quaternion.copy(p.rest); });
+      });
+      if (rig.hips && rig.hips.restPos) rig.hips.bone.position.copy(rig.hips.restPos);
+    }
+    dancer.position.set(0, 0, 0); dancer.rotation.set(0, 0, 0); dancer.scale.set(1, 1, 1);
+    c.fix.rotation.y += Math.PI;
+    c.holder.position.set(0, 0, 0); c.holder.updateMatrixWorld(true);
+    var box = new THREE.Box3().setFromObject(c.fix), ctr = new THREE.Vector3(); box.getCenter(ctr);
+    c.holder.position.set(-ctr.x, -box.min.y, -ctr.z);
+    if (rig) { try { finalizeRig(rig, c.holder); } catch (err) {} }
+    dancer.position.copy(keep.p); dancer.rotation.copy(keep.r); dancer.scale.copy(keep.s);
+    say('Turned the model around.');
+  }
+
+  function setDancer(model, rig, robot, clips, label) {
+    if (current) { dancer.remove(current.holder); disposeObj(current.holder); }
+    model.updateMatrixWorld(true);
+    /* The dances assume the model faces +z (toward the camera) with its left at +x. Work out which way this one
+       really faces from its left and right limbs, and turn it to match, so knees and elbows bend the right way. */
+    var yaw = (rig && !robot) ? detectYaw(rig) : 0;
+    var fix = new THREE.Group();
+    fix.rotation.y = -yaw; fix.add(model); fix.updateMatrixWorld(true);
+    var box = new THREE.Box3().setFromObject(fix), size = new THREE.Vector3(), ctr = new THREE.Vector3();
+    box.getSize(size); box.getCenter(ctr);
+    var s = size.y > 1e-6 ? 2 / size.y : 1;
+    if (size.x * s > 3.4 || size.z * s > 3.4) s = Math.min(s, 3.4 / Math.max(size.x, size.z));
+    var holder = new THREE.Group();
+    holder.add(fix);
+    holder.scale.setScalar(s);
+    holder.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
+    dancer.add(holder);
+    if (rig) { try { finalizeRig(rig, holder); } catch (err) { rig = null; } }
+    var mixer = null;
+    if (clips && clips.length) {
+      mixer = new THREE.AnimationMixer(model);
+      mixer.clipAction(clips[0]).play();
+    }
+    current = { holder: holder, fix: fix, rig: rig, robot: robot, mixer: mixer, turned: Math.abs(yaw) > 0.35 };
+    $('animRow').hidden = !mixer;
+    if (!mixer) { useClip = false; $('useClip').checked = false; }
+    $('modelName').textContent = label;
+  }
+
+  function loadRobot() {
+    var r = buildRobot();
+    setDancer(r, r.userData.rig, true, null, 'Built-in robot');
+  }
+
+  function prepImported(obj) {
+    obj.traverse(function (c) {
+      if (c.isMesh || c.isSkinnedMesh) {
+        c.frustumCulled = false;
+        var mats = Array.isArray(c.material) ? c.material : [c.material];
+        mats.forEach(function (m, i) {
+          if (!m) { mats[i] = new THREE.MeshStandardMaterial({ color: 0xbfb8d8, roughness: 0.6 }); }
+        });
+        if (!Array.isArray(c.material) && !c.material) c.material = mats[0];
+        if (c.isMesh && !c.geometry.attributes.normal) c.geometry.computeVertexNormals();
+      }
+    });
+  }
+
+  function importModel(file) {
+    var ext = (file.name.split('.').pop() || '').toLowerCase();
+    say('Loading ' + file.name + '...', 0);
+    var fr = new FileReader();
+    fr.onerror = function () { say('Could not read that file.'); };
+    fr.onload = function () {
+      if (ext === 'zip') { try { importZip(file.name, fr.result); } catch (err) { say('Could not open that ZIP: ' + err.message); } return; }
+      loadModelData(file.name, ext, fr.result, null);
+    };
+    fr.readAsArrayBuffer(file);
+  }
+
+  function loadModelData(label, ext, data, zip) {
+    var mgr = (zip && zip.mgr) || undefined;
+    (function () {
+      function done(obj, clips) {
+        try {
+          prepImported(obj);
+          var rig = mapBones(obj);
+          setDancer(obj, rig, false, clips, label);
+          say((rig ? 'Humanoid skeleton found. Arms, spine and head will move.' : 'No humanoid skeleton found. The whole model will dance.') +
+            (current && current.turned ? ' It was facing away, so it was turned to face the stage. Press Turn around if it looks backwards.' : ''), 7000);
+        } catch (err) { say('That model could not be displayed: ' + err.message); }
+      }
+      try {
+        if (ext === 'glb' || ext === 'gltf') {
+          new THREE.GLTFLoader(mgr).parse(data, '', function (g) { done(g.scene, g.animations); },
+            function (e) { say('Could not read that GLTF. GLB files work best because they are self-contained.'); });
+        } else if (ext === 'fbx') {
+          var o = new THREE.FBXLoader(mgr).parse(data, '');
+          done(o, o.animations);
+        } else if (ext === 'obj') {
+          var txt = new TextDecoder().decode(data);
+          var ol = new THREE.OBJLoader(mgr), hasMtl = !!(zip && zip.mtl && THREE.MTLLoader);
+          if (hasMtl) { var mats = new THREE.MTLLoader(mgr).parse(zip.mtl, ''); mats.preload(); ol.setMaterials(mats); }
+          var ob = ol.parse(txt);
+          if (!hasMtl) ob.traverse(function (c) { if (c.isMesh) c.material = new THREE.MeshStandardMaterial({ color: 0xcfc8e6, roughness: 0.55, metalness: 0.1 }); });
+          done(ob, null);
+        } else { say('Use a GLB, GLTF, FBX or OBJ file.'); }
+      } catch (err) { say('Could not load that model: ' + err.message); }
+    })();
+  }
+
+  var MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
+  function toDataURI(bytes, ext) {
+    var s = '', CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return 'data:' + (MIME[ext] || 'application/octet-stream') + ';base64,' + btoa(s);
+  }
+  function importZip(name, buf) {
+    if (typeof fflate === 'undefined') { say('ZIP support could not load. Reload the page and try again.'); return; }
+    var files = fflate.unzipSync(new Uint8Array(buf), {
+      filter: function (f) { return !/\/$/.test(f.name) && !/(^|\/)(__macosx|\.[^\/]*)(\/|$)/i.test(f.name); }
+    });
+    var keys = Object.keys(files), pick = null;
+    ['glb', 'gltf', 'fbx', 'obj'].some(function (x) {
+      return keys.some(function (k) { if (k.toLowerCase().slice(-x.length - 1) === '.' + x) { pick = k; return true; } return false; });
+    });
+    if (!pick) { say('No .glb, .gltf, .fbx or .obj model found in that ZIP.'); return; }
+    var ext = pick.split('.').pop().toLowerCase();
+    var byPath = {}, byBase = {}, cache = {};
+    keys.forEach(function (k) {
+      var low = k.toLowerCase().replace(/\\/g, '/');
+      byPath[low] = k;
+      var b = low.split('/').pop(); if (!byBase[b]) byBase[b] = k;
+    });
+    var dir = pick.indexOf('/') >= 0 ? pick.slice(0, pick.lastIndexOf('/') + 1).toLowerCase() : '';
+    function find(url) {
+      var u = url.split('?')[0].split('#')[0];
+      try { u = decodeURIComponent(u); } catch (_) {}
+      u = u.replace(/\\/g, '/').toLowerCase();
+      while (u.indexOf('./') === 0) u = u.slice(2);
+      return byPath[u] || byPath[dir + u] || byBase[u.split('/').pop()] || null;
+    }
+    var mgr = new THREE.LoadingManager();
+    mgr.setURLModifier(function (url) {
+      if (/^(data|blob):/i.test(url)) return url;
+      var k = find(url);
+      if (!k) return url;
+      if (!cache[k]) cache[k] = toDataURI(files[k], k.split('.').pop().toLowerCase());
+      return cache[k];
+    });
+    var mtl = null;
+    keys.some(function (k) { if (/\.mtl$/i.test(k)) { mtl = new TextDecoder().decode(files[k]); return true; } return false; });
+    var d = files[pick], ab = d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
+    loadModelData(pick.split('/').pop() + ' (from ' + name + ')', ext, ab, { mgr: mgr, mtl: mtl });
+  }
+
+  /* ---------- backdrop ---------- */
+  var bg = $('bg'), bgUrl = null;
+  function clearBg() {
+    bg.style.backgroundImage = ''; bg.textContent = '';
+    if (bgUrl) { URL.revokeObjectURL(bgUrl); bgUrl = null; }
+  }
+  function resetBg() {
+    clearBg();
+    bg.removeAttribute('style');
+    $('bgName').textContent = 'Default stage';
+  }
+  function importBg(file) {
+    clearBg();
+    bgUrl = URL.createObjectURL(file);
+    if (/^video\//.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
+      var v = document.createElement('video');
+      v.src = bgUrl; v.loop = true; v.muted = true; v.autoplay = true; v.playsInline = true;
+      v.onerror = function () { say('This browser cannot play that video. Try MP4 or WebM.'); };
+      bg.appendChild(v); var p = v.play(); if (p && p.catch) p.catch(function () {});
+    } else {
+      var img = new Image();
+      img.onload = function () { bg.style.backgroundImage = 'url("' + bgUrl + '")'; };
+      img.onerror = function () { say('Could not read that image.'); };
+      img.src = bgUrl;
+    }
+    $('bgName').textContent = file.name;
+  }
+
+  /* ---------- audio ---------- */
+  var ctx = null, master, analyser, freq, noiseBuf;
+  var source = 'demo', playing = false;
+  var track = { buf: null, node: null, startedAt: 0, offset: 0 };
+  var demo = { timer: 0, next: 0, step: 0 };
+  var DEMO_BPM = 120;
+
+  function ensureAudio() {
+    if (ctx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = $('vol').value / 100;
+    analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.55;
+    master.connect(analyser); analyser.connect(ctx.destination);
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  function env(g, t, peak, dur) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function kick(t) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    env(g, t, 1.0, 0.32); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.35);
+  }
+  function noise(t, type, f, peak, dur) {
+    var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; fl.type = type; fl.frequency.value = f; env(g, t, peak, dur);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+  function tone(t, f, type, peak, dur, cutoff) {
+    var o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cutoff;
+    env(g, t, peak, dur); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  var ROOTS = [55, 55, 65.41, 49], ARP = [0, 3, 7, 10, 7, 3, 12, 7];
+  function playStep(st, t) {
+    var bar = (st >> 4) & 3, i = st & 15;
+    if (i % 4 === 0) kick(t);
+    if (i % 4 === 2) noise(t, 'highpass', 7000, 0.22, 0.09); else if (i % 2 === 1) noise(t, 'highpass', 9000, 0.07, 0.04);
+    if (i === 4 || i === 12) noise(t, 'bandpass', 1500, 0.5, 0.16);
+    if (i === 0 || i === 3 || i === 6 || i === 8 || i === 11 || i === 14) tone(t, ROOTS[bar], 'sawtooth', 0.3, 0.2, 380);
+    if (i % 2 === 0) tone(t, ROOTS[bar] * 4 * Math.pow(2, ARP[(i >> 1) % 8] / 12), 'triangle', 0.1, 0.18, 2600);
+  }
+  function schedDemo() {
+    var spb = 60 / DEMO_BPM / 4;
+    while (demo.next < ctx.currentTime + 0.14) { playStep(demo.step, demo.next); demo.next += spb; demo.step = (demo.step + 1) % 64; }
+  }
+  function startDemo() { demo.next = ctx.currentTime + 0.06; demo.step = 0; demo.timer = setInterval(schedDemo, 25); }
+  function stopDemo() { clearInterval(demo.timer); demo.timer = 0; }
+
+  function startTrack() {
+    var n = ctx.createBufferSource(); n.buffer = track.buf; n.loop = true; n.connect(master);
+    n.start(0, track.offset % track.buf.duration);
+    track.node = n; track.startedAt = ctx.currentTime - track.offset;
+  }
+  function trackPos() { return track.buf ? ((ctx.currentTime - track.startedAt) % track.buf.duration + track.buf.duration) % track.buf.duration : 0; }
+  function stopTrack() {
+    if (track.node) { track.offset = trackPos(); try { track.node.stop(); } catch (_) {} track.node.disconnect(); track.node = null; }
+  }
+
+  function play() {
+    ensureAudio();
+    var r = ctx.resume && ctx.resume();
+    if (source === 'track' && track.buf) startTrack(); else { source = 'demo'; startDemo(); }
+    playing = true; syncUI();
+  }
+  function pause() {
+    stopDemo(); stopTrack(); playing = false; syncUI();
+  }
+  function setSource(s) {
+    if (s === source) return;
+    var was = playing; if (was) pause();
+    source = s; resetBeat(); if (was) play(); else syncUI();
+  }
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function syncUI() {
+    $('play').textContent = playing ? 'Pause' : 'Play';
+    $('srcDemo').setAttribute('aria-pressed', source === 'demo');
+    $('srcTrack').setAttribute('aria-pressed', source === 'track');
+    $('srcTrack').disabled = !track.buf;
+    var hasT = source === 'track' && track.buf;
+    $('seek').disabled = !hasT;
+    $('tTotal').textContent = hasT ? fmt(track.buf.duration) : (source === 'demo' ? 'loop' : '0:00');
+    if (!hasT) { $('seek').value = 0; $('tNow').textContent = '0:00'; }
+  }
+  function importAudio(file) {
+    ensureAudio();
+    say('Decoding ' + file.name + '...', 0);
+    file.arrayBuffer().then(function (ab) {
+      return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); });
+    }).then(function (buf) {
+      var was = playing; if (was) pause();
+      track.buf = buf; track.offset = 0; source = 'track'; resetBeat();
+      $('audioName').textContent = file.name;
+      say('Loaded ' + file.name);
+      play();
+    }).catch(function () { say('Could not decode that audio file. Try MP3, WAV, OGG or M4A.'); });
+  }
+  $('seek').addEventListener('input', function () {
+    if (!track.buf) return;
+    var off = ($('seek').value / 1000) * track.buf.duration;
+    if (playing && source === 'track') { stopTrack(); track.offset = off; startTrack(); } else track.offset = off;
+  });
+  $('vol').addEventListener('input', function () { if (master) master.gain.value = $('vol').value / 100; });
+
+  /* ---------- beat tracking ---------- */
+  var bass = 0, bassAvg = 0.2, lastBeat = 0, intervals = [], bpm = DEMO_BPM, phase = 0, beatEnv = 0, level = 0, energy = 0, spinAngle = 0;
+  function resetBeat() { bassAvg = 0.2; intervals = []; lastBeat = 0; bpm = source === 'demo' ? DEMO_BPM : 110; }
+  function analyse(now) {
+    var hit = false;
+    analyser.getByteFrequencyData(freq);
+    var b = 0, i; for (i = 1; i < 8; i++) b += freq[i]; bass = b / 7 / 255;
+    var l = 0; for (i = 1; i < 60; i++) l += freq[i]; level = l / 59 / 255;
+    var thr = Math.max(0.3, bassAvg * 1.22);
+    if (bass > thr && now - lastBeat > 0.27) {
+      hit = true;
+      if (lastBeat) {
+        var iv = now - lastBeat;
+        if (iv < 0.9) {
+          intervals.push(iv); if (intervals.length > 12) intervals.shift();
+          var s = intervals.slice().sort(function (a, c) { return a - c; });
+          var est = 60 / s[s.length >> 1];
+          while (est < 78) est *= 2; while (est > 170) est /= 2;
+          bpm += (est - bpm) * 0.25;
+        }
+      }
+      lastBeat = now;
+    }
+    bassAvg += (bass - bassAvg) * 0.03;
+    return hit;
+  }
+
+  /* ---------- dance ---------- */
+  var PI = Math.PI, sin = Math.sin, cos = Math.cos;
+  var intensity = 1, loud = 0;
+
+  /* Flip: the whole dancer jumps and rotates about its middle (pivot at half height), tucking on the way round. */
+  var flip = { on: false, t: 0, dur: 1, axis: 'x', dir: -1, type: 'back', angle: 0, h: 0, tuck: 0 }, autoFlip = false, lastFlipPhrase = -1;
+  var FLIP_PIVOT = 1.0, FLIP_HEIGHT = 0.85, _fv = new THREE.Vector3();
+  function startFlip(random) {
+    if (flip.on) return;
+    var t = random === true ? ['back', 'front', 'side'][Math.floor(Math.random() * 3)] : flip.type;
+    flip.axis = t === 'side' ? 'z' : 'x';
+    flip.dir = t === 'back' ? -1 : t === 'front' ? 1 : (Math.random() < 0.5 ? 1 : -1);
+    flip.dur = playing ? Math.max(0.75, Math.min(1.3, 2 * 60 / bpm)) : 0.95;   // two beats when music is playing
+    flip.t = 0; flip.on = true;
+  }
+  /* One pose = these numbers. Angles in radians, x/y/z in stage units.
+     kn: knee bend, lfl/lfr: foot lift, kkl/kkr: straight-leg kick,
+     alz/arz: left/right arm raise, alx/arx: arm forward swing, alb/arb: elbow bend. */
+  var PKEYS = ['y', 'x', 'z', 'ry', 'rz', 'rx', 'sq', 'kn', 'lfl', 'lfr', 'hx', 'hy', 'hz', 'sx', 'sy', 'sz',
+    'hdx', 'hdy', 'hdz', 'alz', 'alx', 'alb', 'arz', 'arx', 'arb', 'kkl', 'kkr'];
+  var ARMKEYS = { alz: 1, alx: 1, alb: 1, arz: 1, arx: 1, arb: 1 }, HEADKEYS = { hdx: 1, hdy: 1, hdz: 1 };
+  var NAMES = { groove: 'Groove', disco: 'Disco', bounce: 'Bounce', robot: 'Robot', floss: 'Floss', spin: 'Spin', headbang: 'Headbang',
+    moonwalk: 'Moonwalk', rave: 'Rave', twist: 'Twist', runman: 'Running man', sprinkler: 'Sprinkler', hype: 'Fist pump', charleston: 'Charleston' };
+  function blank(robot, P) {
+    P = P || {};
+    for (var i = 0; i < PKEYS.length; i++) P[PKEYS[i]] = 0;
+    P.alz = P.arz = robot ? 0.1 : 0.28;
+    return P;
+  }
+  function ss(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+  function frc(x) { return x - Math.floor(x); }
+  function wrapA(a) { a = a % (2 * PI); if (a > PI) a -= 2 * PI; if (a < -PI) a += 2 * PI; return a; }
+  function dipOf(b) { return 0.5 + 0.5 * cos(2 * PI * frc(b)); }   // 1 on the beat, 0 between beats
+
+  var ROBOT_SEQ = [
+    [1.57, 0, 1.57, 0.1, 0, 0, 0.5, 0.4],
+    [0.1, 0, 0, 1.57, 0, 1.57, -0.5, -0.4],
+    [1.57, 0, 0, 1.57, 0, 0, 0, 0],
+    [2.9, 0, 0, 0.1, 0, 0, 0.4, 0.3],
+    [0.1, 0, 0, 2.9, 0, 0, -0.4, -0.3],
+    [1.0, 0.9, 1.5, 1.0, 0.9, 1.5, 0, 0],
+    [0.6, 0, 2.0, 0.6, 0, 2.0, 0.5, 0],
+    [2.3, 0, 1.2, 2.3, 0, 1.2, 0, 0]
+  ];
+
+  var DANCES = {
+    groove: function (b, P) {
+      var sw = sin(PI * b), dip = dipOf(b);
+      P.kn = 0.30 * dip; P.hz = 0.10 * sw; P.hy = 0.30 * sw; P.sy = -0.20 * sw; P.sz = 0.06 * sw; P.sx = 0.05 * dip;
+      P.hdx = 0.10 * dip; P.hdy = -0.15 * sw; P.hdz = 0.10 * sw; P.x = 0.10 * sw;
+      P.alz = 0.25 + 0.45 * (0.5 + 0.5 * sw); P.arz = 0.25 + 0.45 * (0.5 - 0.5 * sw);
+      P.alx = 0.35 * cos(PI * b); P.arx = -0.35 * cos(PI * b);
+      P.alb = 0.5 + 0.5 * (0.5 + 0.5 * sw); P.arb = 0.5 + 0.5 * (0.5 - 0.5 * sw);
+      P.lfl = 0.25 * Math.max(0, sw); P.lfr = 0.25 * Math.max(0, -sw);
+    },
+    bounce: function (b, P) {
+      var f = frc(b), air = sin(PI * f), dip = dipOf(b), s = sin(PI * b), pl = Math.max(0, s), pr = Math.max(0, -s);
+      P.kn = 0.5 * dip; P.y = 0.17 * air; P.lfl = P.lfr = 0.55 * air; P.sx = 0.14 * dip; P.hdx = 0.2 * dip;
+      P.hy = 0.15 * s; P.sy = -0.1 * s; P.sq = 0.06 * dip - 0.03 * air;
+      P.alz = 0.3 + 1.0 * pl; P.alx = 0.2 + 0.5 * pl; P.alb = 0.4 + 1.4 * pl;
+      P.arz = 0.3 + 1.0 * pr; P.arx = 0.2 + 0.5 * pr; P.arb = 0.4 + 1.4 * pr;
+    },
+    spin: function (b, P) {
+      var t = ss(frc(b / 4)), open = sin(PI * t), dip = dipOf(b);
+      P.ry = wrapA(2 * PI * t); P.kn = 0.18 + 0.1 * dip * (1 - open); P.y = 0.05 * open; P.sq = 0.02 * dip;
+      P.alz = P.arz = 0.3 + 1.25 * open; P.alb = P.arb = 0.2; P.lfr = 0.75 * open; P.hdz = 0.1 * open; P.sx = 0.05;
+    },
+    disco: function (b, P) {
+      var dip = dipOf(b), sw = sin(PI * b), s = Math.tanh(5 * sin(PI * b / 2));
+      var upR = (1 + s) / 2, upL = (1 - s) / 2;   // the arm pointing up swaps every 2 beats
+      P.arz = 0.7 + 1.85 * upR; P.arb = 1.6 - 1.4 * upR; P.arx = -0.1 * upR;
+      P.alz = 0.7 + 1.85 * upL; P.alb = 1.6 - 1.4 * upL; P.alx = -0.1 * upL;
+      P.hy = 0.35 * sw; P.hz = 0.16 * sw; P.sz = -0.14 * s; P.hdz = -0.2 * s; P.hdy = 0.3 * s;
+      P.kn = 0.28 * dip; P.x = 0.1 * sw; P.sx = 0.04 * dip;
+      P.lfl = 0.4 * Math.max(0, sw); P.lfr = 0.4 * Math.max(0, -sw);
+    },
+    robot: function (b, P) {
+      var n = Math.floor(b * 2), u = frc(b * 2), e = ss(u * 3.2);
+      var A = ROBOT_SEQ[((n % 8) + 8) % 8], B = ROBOT_SEQ[(((n - 1) % 8) + 8) % 8];
+      function m(i) { return B[i] + (A[i] - B[i]) * e; }
+      P.alz = m(0); P.alx = m(1); P.alb = m(2); P.arz = m(3); P.arx = m(4); P.arb = m(5); P.hdy = m(6); P.hy = m(7);
+      P.sy = -0.5 * m(7); P.hdx = 0.18 * Math.pow(1 - frc(b), 3); P.kn = 0.12 * Math.pow(1 - frc(b), 6);
+      var lift = (n & 1) ? 0 : sin(PI * u) * 0.35;
+      if (n & 2) P.lfr = lift; else P.lfl = lift;
+    },
+    floss: function (b, P) {
+      var dip = dipOf(b), s = sin(PI * b), w = 0.9 * s;   // both arms swing the same way, hips go the other way
+      P.alz = 0.3 + w; P.arz = 0.3 - w; P.alx = 0.7; P.arx = -0.7; P.alb = P.arb = 0.2;
+      P.hy = -0.45 * s; P.hz = -0.2 * s; P.x = -0.12 * s; P.sy = 0.3 * s; P.sz = 0.1 * s;
+      P.hdy = 0.25 * s; P.hdx = 0.08 * dip; P.kn = 0.28 * dip;
+    },
+    headbang: function (b, P) {
+      var d = Math.pow(dipOf(b), 1.4), s = sin(PI * b);
+      P.hdx = 0.8 * d - 0.1; P.sx = 0.32 * d; P.kn = 0.5 * d; P.sy = 0.12 * s; P.hy = 0.1 * s; P.sq = 0.05 * d;
+      P.alz = P.arz = 0.35 + 0.5 * d; P.alb = P.arb = 0.3 + 1.3 * d; P.alx = P.arx = 0.5 * d;
+      P.lfl = 0.2 * Math.max(0, s); P.lfr = 0.2 * Math.max(0, -s);
+    },
+    moonwalk: function (b, P) {
+      var s = sin(PI * b), g = sin(PI * b / 8), c = cos(PI * b / 8);
+      P.x = 0.55 * g; P.ry = -1.1 * Math.tanh(3 * c); P.sx = -0.1; P.kn = 0.14;
+      P.lfl = 0.5 * Math.max(0, s); P.lfr = 0.5 * Math.max(0, -s);
+      P.hy = 0.12 * s; P.hz = 0.05 * s; P.hdy = 0.3 * c;
+      P.alz = 0.4 + 0.15 * s; P.arz = 0.4 - 0.15 * s; P.alb = P.arb = 0.9; P.alx = 0.2 * s; P.arx = -0.2 * s;
+    },
+    rave: function (b, P) {
+      var f = frc(b), air = sin(PI * f), dip = dipOf(b), s2 = sin(2 * PI * b), c2 = cos(2 * PI * b);
+      P.kn = 0.4 * dip; P.y = 0.1 * air; P.lfl = P.lfr = 0.4 * air; P.sx = 0.12 * dip; P.hdx = 0.3 * dip;
+      P.hy = 0.25 * s2; P.sy = -0.15 * s2; P.sq = 0.05 * dip;
+      P.alz = 1.9 + 0.6 * s2; P.arz = 1.9 + 0.6 * c2; P.alb = 0.5 + 0.5 * s2; P.arb = 0.5 + 0.5 * c2;
+      P.alx = 0.3 * c2; P.arx = 0.3 * s2;
+    },
+    twist: function (b, P) {
+      var s = sin(2 * PI * b), c = cos(2 * PI * b), deep = 0.5 - 0.5 * cos(PI * b / 4);   // sinks lower and rises again over 8 beats
+      P.kn = 0.3 + 0.38 * deep + 0.05 * Math.abs(s); P.hy = 0.6 * s; P.hz = 0.07 * c; P.sy = -0.35 * s; P.hdy = -0.25 * s;
+      P.sx = 0.06 + 0.1 * deep; P.alz = P.arz = 0.45; P.alx = 0.55 + 0.35 * s; P.arx = 0.55 - 0.35 * s; P.alb = P.arb = 1.2;
+      P.lfl = 0.1 * Math.max(0, s); P.lfr = 0.1 * Math.max(0, -s);
+    },
+    runman: function (b, P) {
+      var s = sin(2 * PI * b), air = Math.abs(s), sl = 0.5 + 0.5 * sin(PI * b / 2);
+      P.kn = 0.2 + 0.1 * (1 - air); P.lfl = 1.35 * Math.max(0, s); P.lfr = 1.35 * Math.max(0, -s); P.y = 0.07 * air; P.sq = 0.03 * air;
+      P.sx = 0.14; P.hdx = 0.05; P.hy = 0.14 * s; P.sy = -0.1 * s; P.z = -0.18 * sl;
+      P.alz = P.arz = 0.35; P.alx = 0.95 * s; P.arx = -0.95 * s; P.alb = P.arb = 1.45;
+    },
+    sprinkler: function (b, P) {
+      var n = Math.floor(b * 2), u = frc(b * 2), e = ss(u * 3);
+      var x = (((n + e) % 8) + 8) % 8, tri = x < 4 ? x : 8 - x, pos = -0.4 + 0.32 * tri;   // the arm ticks out in four steps, then back
+      // every 4 beats the working arm and the arm resting behind the head swap roles, crossfaded over the last half beat
+      var cur = (Math.floor(b / 4) & 1) ? 0 : 1, wL = cur + (1 - 2 * cur) * ss((frc(b / 4) * 4 - 3.5) * 2), wR = 1 - wL, side = 2 * wL - 1;
+      P.alz = 2.3 + (1.45 - 2.3) * wL; P.alx = -0.3 + (pos + 0.3) * wL; P.alb = 2.0 + (0.1 - 2.0) * wL;
+      P.arz = 2.3 + (1.45 - 2.3) * wR; P.arx = -0.3 + (pos + 0.3) * wR; P.arb = 2.0 + (0.1 - 2.0) * wR;
+      P.kn = 0.28 * dipOf(b * 2); P.hdy = side * (0.3 + 0.4 * pos); P.hy = 0.1 * side; P.sy = -0.15 * side; P.y = 0.025 * sin(PI * u);
+      P.sx = 0.05;
+    },
+    hype: function (b, P) {
+      var dip = dipOf(b), air = sin(PI * frc(b)), pL = ss(0.5 + 0.5 * cos(PI * b)), pR = 1 - pL;
+      P.alz = 0.5 + 2.1 * pL; P.alb = 1.6 - 1.0 * pL; P.alx = 0.3 * (1 - pL);
+      P.arz = 0.5 + 2.1 * pR; P.arb = 1.6 - 1.0 * pR; P.arx = 0.3 * (1 - pR);
+      P.kn = 0.45 * dip; P.y = 0.12 * air; P.lfl = P.lfr = 0.4 * air; P.sx = 0.15 * dip; P.hdx = 0.25 * dip;
+      P.hz = 0.08 * (pR - pL); P.hdy = 0.2 * (pR - pL); P.sq = 0.06 * dip - 0.03 * air;
+    },
+    charleston: function (b, P) {
+      var s = sin(PI * b), dip = dipOf(b);
+      P.kkl = 0.85 * Math.max(0, s); P.kkr = 0.85 * Math.max(0, -s); P.kn = 0.2 + 0.15 * dip; P.y = 0.05 * Math.abs(s);
+      P.alz = P.arz = 0.4; P.alx = -0.8 * s; P.arx = 0.8 * s; P.alb = P.arb = 0.5;   // each arm swings opposite its kicking leg
+      P.hy = -0.25 * s; P.sy = 0.2 * s; P.hdy = 0.2 * s; P.hdz = 0.1 * s; P.x = 0.08 * s;
+    }
+  };
+  var ORDER = ['groove', 'disco', 'twist', 'bounce', 'runman', 'robot', 'hype', 'floss', 'sprinkler', 'spin', 'charleston', 'headbang', 'moonwalk', 'rave'];
+  var danceSel = 'auto', curD = 'groove', prevD = 'groove', blendW = 1, lastPhrase = -1, autoIdx = -1;
+  function selectDance(name) {
+    danceSel = name;
+    if (name === 'auto') { lastPhrase = -1; return; }
+    if (name !== curD) { prevD = curD; curD = name; blendW = 0; }
+  }
+
+  var pA = blank(false), pB = blank(false), pBase = blank(false), sm = blank(false);
+  var _eul = new THREE.Euler(), _R = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qs = new THREE.Quaternion(),
+    _qz = new THREE.Quaternion(), _d = new THREE.Vector3();
+  function applyR(p, R) {
+    _qa.copy(p.PmInv).multiply(R).multiply(p.Pm).multiply(p.rest);
+    p.bone.quaternion.copy(_qa);
+  }
+  function eul(x, y, z) { return _R.setFromEuler(_eul.set(x, y, z, 'YXZ')); }
+  function armTo(a, raise, fwd) {
+    if (!a || !a.restDir) return;
+    _d.set(0, -Math.cos(fwd), Math.sin(fwd));
+    _qz.setFromAxisAngle(ZAX, a.sgn * raise); _d.applyQuaternion(_qz);
+    _qs.setFromUnitVectors(a.restDir, _d);
+    applyR(a, _qs);
+  }
+  function legTo(rig, side, th, lift, kick) {
+    var l = rig['leg' + side], k = rig['shin' + side], f = rig['foot' + side];
+    var thigh = th + 0.55 * lift + kick, bend = 2 * th + 1.0 * lift + 0.15 * kick;
+    applyR(l, _R.setFromAxisAngle(XAX, -thigh));
+    applyR(k, _R.setFromAxisAngle(XAX, bend));
+    applyR(f, _R.setFromAxisAngle(XAX, -(bend - thigh) * 0.85));
+  }
+  function applyRig(rig, S, breath) {
+    if (rig.hips) applyR(rig.hips, eul(S.hx, S.hy, S.hz));
+    var n = rig.spines.length;
+    for (var i = 0; i < n; i++) applyR(rig.spines[i], eul((S.sx + breath) / n, S.sy / n, S.sz / n));
+    if (rig.head && rig.neck) {
+      applyR(rig.neck, eul(S.hdx * 0.4, S.hdy * 0.4, S.hdz * 0.4));
+      applyR(rig.head, eul(S.hdx * 0.6, S.hdy * 0.6, S.hdz * 0.6));
+    } else if (rig.head || rig.neck) applyR(rig.head || rig.neck, eul(S.hdx, S.hdy, S.hdz));
+    armTo(rig.armL, S.alz, S.alx); armTo(rig.armR, S.arz, S.arx);
+    if (rig.foreL && rig.foreL.axis) applyR(rig.foreL, _R.setFromAxisAngle(rig.foreL.axis, S.alb));
+    if (rig.foreR && rig.foreR.axis) applyR(rig.foreR, _R.setFromAxisAngle(rig.foreR.axis, S.arb));
+    if (rig.hasLegs) {
+      var th = Math.max(0, Math.min(1.2, S.kn));
+      legTo(rig, 'L', th, S.lfl, S.kkl); legTo(rig, 'R', th, S.lfr, S.kkr);
+      rig.hips.bone.position.copy(rig.hips.restPos).addScaledVector(rig.hips.dropVec, rig.legLen * (1 - Math.cos(th)));
+    }
+  }
+
+  function applyDance(dt, time) {
+    var c = current, rig = c && c.rig, robot = !!(c && c.robot), clip = !!(c && c.mixer && useClip), b = phase;
+    loud += (Math.min(1, level * 2.6) - loud) * Math.min(1, dt * 2);
+    var amp = Math.min(1.6, intensity * energy * (0.6 + 0.8 * loud));
+
+    if (danceSel === 'auto') {
+      var ph = Math.floor(b / 8);
+      if (ph !== lastPhrase) {
+        lastPhrase = ph; autoIdx = (autoIdx + 1) % ORDER.length;
+        if (ORDER[autoIdx] !== curD) { prevD = curD; curD = ORDER[autoIdx]; blendW = 0; }
+      }
+    }
+    blendW = Math.min(1, blendW + dt * (bpm / 60) / 1.5);
+
+    if (autoFlip && playing) {
+      var fp = Math.floor(b / 16);
+      if (fp !== lastFlipPhrase) { if (lastFlipPhrase !== -1) startFlip(true); lastFlipPhrase = fp; }
+    } else lastFlipPhrase = -1;
+    if (flip.on) {
+      flip.t += dt / flip.dur;
+      if (flip.t >= 1) { flip.on = false; flip.t = 0; }
+    }
+    if (flip.on) {
+      var ft = flip.t;
+      flip.angle = flip.dir * 2 * PI * (0.8 * ss(ft) + 0.2 * ft);
+      flip.h = 4 * FLIP_HEIGHT * ft * (1 - ft);
+      flip.tuck = Math.pow(sin(PI * ft), 0.6);
+    } else { flip.angle = 0; flip.h = 0; flip.tuck = 0; }
+
+    blank(robot, pBase); blank(robot, pB); DANCES[curD](b, pB);
+    if (blendW < 1) {
+      blank(robot, pA); DANCES[prevD](b, pA);
+      var w = ss(blendW);
+      for (var i = 0; i < PKEYS.length; i++) { var k = PKEYS[i]; pB[k] = pA[k] + (pB[k] - pA[k]) * w; }
+    }
+    for (var j = 0; j < PKEYS.length; j++) {
+      var q = PKEYS[j];
+      if (q !== 'ry') pB[q] = pBase[q] + (pB[q] - pBase[q]) * amp;
+    }
+    if (flip.tuck > 0) {   // pull knees and arms in while airborne
+      var tk = flip.tuck, ik = 1 - tk;
+      pB.kn = pB.kn * ik + 1.1 * tk; pB.lfl *= ik; pB.lfr *= ik; pB.kkl *= ik; pB.kkr *= ik;
+      pB.alz = pB.alz * ik + 0.5 * tk; pB.arz = pB.arz * ik + 0.5 * tk;
+      pB.alx = pB.alx * ik + 0.9 * tk; pB.arx = pB.arx * ik + 0.9 * tk;
+      pB.alb = pB.alb * ik + 1.3 * tk; pB.arb = pB.arb * ik + 1.3 * tk;
+      pB.sx += 0.45 * tk; pB.hdx += 0.3 * tk; pB.y *= ik; pB.sq *= ik;
+    }
+    var hitAmt = beatEnv * energy;
+    pB.hdx += 0.12 * hitAmt; pB.sx += 0.04 * hitAmt; pB.y += 0.02 * hitAmt;
+
+    /* Arms and head trail the body a little, so the limbs follow through instead of moving in lockstep. */
+    var snap = curD === 'robot';
+    var kBody = 1 - Math.exp(-(snap ? 40 : 16) * dt), kArm = 1 - Math.exp(-(snap ? 40 : 12) * dt), kHead = 1 - Math.exp(-(snap ? 40 : 9) * dt);
+    for (var m = 0; m < PKEYS.length; m++) {
+      var r = PKEYS[m];
+      if (r !== 'ry') sm[r] += (pB[r] - sm[r]) * (ARMKEYS[r] ? kArm : HEADKEYS[r] ? kHead : kBody);
+    }
+    sm.ry = pB.ry * Math.min(1, energy * 1.5);
+
+    var breath = Math.sin(time * 1.7) * (1 - energy);
+    if (c && c.mixer) {
+      if (clip) c.mixer.update(dt * (bpm / 120) * (playing ? 1 : 0));
+      else if (c.clipDirty) { if (c.mixer.setTime) c.mixer.setTime(0); else c.mixer.update(0); c.clipDirty = false; }   // drop back to the first frame once, then leave the bones to the dance
+    }
+
+    var noRig = !rig, legless = noRig || !rig.hasLegs;
+    var sq = clip ? 0 : sm.sq + (legless ? 0.16 * sm.kn : 0.3 * 0);
+    var sy = 1 - sq, sxz = 1 / Math.sqrt(Math.max(0.5, sy));
+    dancer.scale.set(sxz, sy, sxz);
+    dancer.position.set(sm.x, Math.max(0, sm.y) + 0.012 * breath, sm.z);
+    var fx = flip.axis === 'x' ? flip.angle : 0, fz = flip.axis === 'z' ? flip.angle : 0;
+    if (noRig && !clip) {
+      dancer.rotation.set(1.5 * (sm.sx * 0.9 + sm.hdx * 0.4 + sm.rx) + fx, sm.ry + 1.5 * (sm.hy * 0.7 - sm.sy * 0.3), 1.5 * (sm.hz + sm.sz * 0.7 + sm.rz) + fz);
+    } else dancer.rotation.set(fx, sm.ry, fz);
+    if (flip.on) {   // keep the body's centre on its own arc, so it turns about the middle rather than the feet
+      dancer.scale.set(1, 1, 1);
+      _fv.set(0, FLIP_PIVOT, 0).applyQuaternion(dancer.quaternion);
+      dancer.position.x -= _fv.x; dancer.position.y += FLIP_PIVOT - _fv.y + flip.h; dancer.position.z -= _fv.z;
+    }
+    if (rig && !clip) applyRig(rig, sm, 0.02 * breath);
+
+    var lift = Math.max(0, sm.y) + flip.h;
+    blob.position.set(sm.x, 0.012, sm.z);
+    blob.scale.setScalar(Math.max(0.4, 1 - 1.2 * lift));
+    blob.material.opacity = Math.max(0.3, 1 - 1.5 * lift);
+  }
+
+  /* ---------- main loop ---------- */
+  var last = performance.now(), time = 0, flash = $('flash'), dots = $('dots').children, bpmEl = $('bpm'), dnameEl = $('dname'), lastDot = -1;
+  function frame(nowMs) {
+    var dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs; time += dt;
+    var now = nowMs / 1000, hit = false;
+    if (ctx && playing && analyser) hit = analyse(now);
+    else { level *= 0.9; }
+    energy += ((playing ? 1 : 0) - energy) * Math.min(1, dt * 3);
+    if (playing) {
+      phase += dt * bpm / 60;
+      if (hit) { phase += (Math.round(phase) - phase) * 0.5; beatEnv = 1; }
+    }
+    beatEnv *= Math.exp(-dt * 6);
+    applyDance(dt, time);
+
+    var pulse = Math.min(1, beatEnv * 0.9 + level * 0.6) * (playing ? 1 : 0);
+    rimA.intensity = 0.8 + 2.6 * pulse; rimB.intensity = 0.8 + 2.6 * (1 - pulse * 0.5) * pulse + 0.4;
+    floorGlow.scale.setScalar(1 + 0.12 * beatEnv); floorGlow.material.opacity = 0.55 + 0.45 * pulse;
+    flash.style.opacity = (0.55 * pulse).toFixed(3);
+
+    if (playing) {
+      var d = ((Math.floor(phase) % 4) + 4) % 4;
+      if (d !== lastDot) { for (var i = 0; i < 4; i++) dots[i].className = i === d ? 'on' : ''; lastDot = d; }
+      bpmEl.textContent = Math.round(bpm) + ' BPM';
+      dnameEl.textContent = NAMES[curD] || '';
+      if (source === 'track' && track.buf) {
+        var pos = trackPos();
+        $('seek').value = Math.round(pos / track.buf.duration * 1000); $('tNow').textContent = fmt(pos);
+      }
+    } else if (lastDot !== -1) { for (var j = 0; j < 4; j++) dots[j].className = ''; lastDot = -1; bpmEl.textContent = '-- BPM'; dnameEl.textContent = ''; }
+
+    placeCam();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- wiring ---------- */
+  $('play').addEventListener('click', function () { playing ? pause() : play(); });
+  $('srcDemo').addEventListener('click', function () { setSource('demo'); });
+  $('srcTrack').addEventListener('click', function () { if (track.buf) setSource('track'); });
+  $('resetModel').addEventListener('click', function () { loadRobot(); say('Back to the robot.'); });
+  $('resetBg').addEventListener('click', resetBg);
+  $('useClip').addEventListener('change', function (e) {
+    useClip = e.target.checked;
+    if (!useClip && current && current.mixer) current.clipDirty = true;
+  });
+  $('turnBtn').addEventListener('click', turnAround);
+  $('flipBtn').addEventListener('click', function () { startFlip(); });
+  $('autoFlip').addEventListener('change', function (e) { autoFlip = e.target.checked; });
+  $('flipTypes').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-f]'); if (!b) return;
+    flip.type = b.getAttribute('data-f');
+    Array.prototype.forEach.call($('flipTypes').children, function (x) { x.setAttribute('aria-pressed', x === b); });
+    startFlip();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''))) startFlip();
+  });
+  $('intensity').addEventListener('input', function (e) { intensity = e.target.value / 100; });
+  $('styles').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-s]'); if (!b) return;
+    selectDance(b.getAttribute('data-s'));
+    Array.prototype.forEach.call($('styles').children, function (x) { x.setAttribute('aria-pressed', x === b); });
+  });
+  function route(file) {
+    var n = file.name.toLowerCase();
+    if (/\.(glb|gltf|fbx|obj|zip)$/.test(n)) importModel(file);
+    else if (/^audio\//.test(file.type) || /\.(mp3|wav|ogg|m4a|flac|aac)$/.test(n)) importAudio(file);
+    else if (/^(image|video)\//.test(file.type) || /\.(png|jpe?g|webp|gif|mp4|webm|mov)$/.test(n)) importBg(file);
+    else say('Unsupported file: ' + file.name);
+  }
+  $('modelFile').addEventListener('change', function (e) { if (e.target.files[0]) importModel(e.target.files[0]); e.target.value = ''; });
+  $('bgFile').addEventListener('change', function (e) { if (e.target.files[0]) importBg(e.target.files[0]); e.target.value = ''; });
+  $('audioFile').addEventListener('change', function (e) { if (e.target.files[0]) importAudio(e.target.files[0]); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.remove('over'); }); });
+  stage.addEventListener('drop', function (e) { Array.prototype.forEach.call(e.dataTransfer.files, route); });
+
+  loadRobot(); syncUI(); resize();
+  say('Press Play to start the demo beat.', 6000);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<a href="../../index.html" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 13px system-ui,sans-serif;background:rgba(20,17,43,.85);color:#fff;padding:6px 12px;border-radius:999px;text-decoration:none">← All games</a>
+</body></html>

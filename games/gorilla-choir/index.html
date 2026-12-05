@@ -1,0 +1,1005 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Gorilla Choir</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a jungle clearing. Header and controls on top, five gorillas standing on one ground line, status below. */
+:root {
+  --bg: #f1f5ec;
+  --panel: #ffffff;
+  --fg: #12281d;
+  --muted: #50685a;
+  --line: #c9d8c0;
+  --sky-top: #bfe0ec;
+  --sky-bottom: #e6f2d0;
+  --ground: #86ad63;
+  --cell: #e3ebdb;
+  --cell-alt: #d3dfc8;
+  --accent: #f0b90b;
+  --accent-fg: #1d1600;
+  --bad: #b3261e;
+  --fur-edge: #14181d;
+  --face: #565c66;
+  --silver: #aeb4bd;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1511;
+    --panel: #13241b;
+    --fg: #e7f1e4;
+    --muted: #9fb7a7;
+    --line: #2a4435;
+    --sky-top: #0f2a3a;
+    --sky-bottom: #1c4a39;
+    --ground: #2f6b45;
+  --cell: #1d3328;
+  --cell-alt: #264232;
+    --bad: #ff8a80;
+    --face: #6a717c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1511;
+  --panel: #13241b;
+  --fg: #e7f1e4;
+  --muted: #9fb7a7;
+  --line: #2a4435;
+  --sky-top: #0f2a3a;
+  --sky-bottom: #1c4a39;
+  --ground: #2f6b45;
+  --cell: #1d3328;
+  --cell-alt: #264232;
+  --bad: #ff8a80;
+  --face: #6a717c;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: grid; gap: 6px; }
+h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 7vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+.lede { margin: 0; color: var(--muted); max-width: 52ch; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.seg { display: inline-flex; border: 2px solid var(--fg); border-radius: 999px; overflow: hidden; }
+.seg button {
+  font: inherit; font-weight: 700; font-size: 0.92rem;
+  background: transparent; color: var(--fg);
+  border: 0; padding: 9px 14px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.go {
+  font: inherit; font-weight: 700;
+  background: var(--accent); color: var(--accent-fg);
+  border: 2px solid var(--fg); border-radius: 999px;
+  padding: 9px 20px; cursor: pointer;
+}
+.go[hidden] { display: none; }
+.go:active { transform: translateY(1px); }
+.stats { margin-left: auto; display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
+.stat { display: grid; line-height: 1.1; text-align: right; }
+.stat small { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.stat b { font-family: var(--font-display); font-size: 1.5rem; }
+
+.stage {
+  background: linear-gradient(var(--sky-top), var(--sky-bottom));
+  border: 2px solid var(--fg);
+  border-radius: 18px;
+  padding: 22px 12px 0;
+  overflow: hidden;
+  position: relative;
+}
+.row {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+  gap: 6px 8px;
+  position: relative; z-index: 1;
+}
+.g {
+  --s: 1;
+  position: relative;
+  width: clamp(78px, 13%, 132px);
+  min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  background: transparent; border: 0; padding: 0 0 14px; cursor: pointer;
+  color: var(--fg); font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.pose { width: calc(var(--s) * 100%); display: block; transform-origin: 50% 100%; }
+.spr {
+  display: block; width: 100%; aspect-ratio: 1 / 1;
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  background-position: 0% 0%;
+  image-rendering: pixelated;
+}
+.g:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+.g .tag { display: grid; justify-items: center; line-height: 1.15; margin-top: 6px; }
+.g .nm { font-weight: 700; font-size: 0.9rem; }
+.g .nm::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--c); margin-right: 0.4em; }
+.g .nt { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.g .key {
+  position: absolute; top: 2px; left: 6px;
+  font-size: 0.72rem; font-weight: 700;
+  border: 1.5px solid var(--fg); border-radius: 6px; padding: 0 6px; background: var(--panel);
+}
+.g.singing .pose { animation: bob 0.36s ease-in-out infinite alternate; }
+.g.singing .spr { animation: sing 0.32s steps(1, end) infinite; }
+.g.hint .pose { filter: drop-shadow(0 0 12px var(--c)); }
+.g.wrong .pose { animation: shake 0.4s; }
+@keyframes sing { 0% { background-position: 50% 0; } 50% { background-position: 100% 0; } 100% { background-position: 50% 0; } }
+@keyframes bob { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }
+.note {
+  position: absolute; left: 50%; top: 18%;
+  font-family: var(--font-display); font-weight: 800; font-size: 1.6rem;
+  color: var(--c, var(--fg)); pointer-events: none;
+  animation: rise 1s ease-out forwards;
+}
+@keyframes rise { from { transform: translate(-50%, 0) scale(0.7); opacity: 1; } to { transform: translate(calc(-50% + var(--dx, 0px)), -70px) scale(1.2); opacity: 0; } }
+.ground { height: 20px; margin: -14px -12px 0; background: var(--ground); border-top: 2px solid var(--fg); position: relative; z-index: 0; }
+
+.status {
+  background: var(--panel); border: 2px solid var(--fg); border-radius: 14px;
+  padding: 14px 16px; min-height: 3.4em; display: flex; align-items: center;
+  font-weight: 500;
+}
+.status.bad { border-color: var(--bad); color: var(--bad); }
+.how { color: var(--muted); font-size: 0.92rem; margin: 0; display: grid; gap: 4px; }
+.how b { color: var(--fg); }
+.btn { font: inherit; font-weight: 700; font-size: 0.92rem; background: transparent; color: var(--fg); border: 2px solid var(--fg); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.btn:active { transform: translateY(1px); }
+.maker { background: var(--panel); border: 2px solid var(--fg); border-radius: 14px; padding: 14px; display: grid; gap: 14px; min-width: 0; }
+.maker[hidden] { display: none; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.tempo { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.tempo input { width: 130px; accent-color: var(--accent); }
+.tempo output { color: var(--fg); font-weight: 700; min-width: 2.2em; text-align: right; }
+.gridwrap { overflow-x: auto; padding-bottom: 4px; }
+.grid { display: grid; grid-template-columns: 38px repeat(16, minmax(22px, 1fr)); gap: 4px; min-width: 460px; }
+.lab { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.8rem; }
+.lab i { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--c); }
+.cell { height: 32px; border: 0; padding: 0; border-radius: 6px; background: var(--cell); cursor: pointer; touch-action: manipulation; }
+.cell.alt { background: var(--cell-alt); }
+.cell.on { background: var(--c); }
+.cell.now { outline: 2px solid var(--fg); outline-offset: -2px; }
+.cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; color: var(--muted); font-size: 0.92rem; }
+.drop.over { border-color: var(--accent); background: var(--cell); }
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.pick[hidden] { display: none; }
+#file:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chk { display: flex; align-items: center; gap: 8px; color: var(--fg); font-size: 0.92rem; }
+.chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+.go:disabled { opacity: 0.45; cursor: not-allowed; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs img { height: 96px; max-width: 100%; width: auto; object-fit: contain; border-radius: 8px; border: 2px solid var(--line); background: #fff; }
+.result { display: grid; gap: 12px; min-width: 0; }
+.result[hidden] { display: none; }
+.result h2 { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.meta[hidden] { display: none; }
+.roll { display: block; width: 100%; height: 150px; border-radius: 10px; background: var(--cell); }
+@media (prefers-reduced-motion: reduce) {
+  .g.singing .pose, .g.singing .spr, .g.wrong .pose, .note { animation: none; }
+  .g.singing .spr { background-position: 50% 0; }
+  .note { opacity: 0; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Gorilla Choir</h1>
+    <p class="lede">Seven gorillas sing the notes of one scale, from C to B. Jam freely, repeat the choir’s growing song, write your own, or hand them sheet music. Jam freely or repeat the choir's song.</p>
+  </header>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Game mode">
+      <button id="m-jam" type="button" aria-pressed="true">Jam</button>
+      <button id="m-game" type="button" aria-pressed="false">Game</button>
+      <button id="m-song" type="button" aria-pressed="false">Maker</button>
+      <button id="m-sheet" type="button" aria-pressed="false">Sheet music</button>
+    </div>
+    <button id="go" class="go" type="button">Sing me a song</button>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><small>Round</small><b id="round">0</b></div>
+      <div class="stat"><small>Best</small><b id="best">0</b></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="row" id="row"></div>
+    <div class="ground"></div>
+  </div>
+
+  <section class="maker" id="maker" hidden aria-label="Song maker">
+    <div class="bar">
+      <button id="play" class="go" type="button">Play</button>
+      <label class="tempo" for="tempo">Tempo <input id="tempo" type="range" min="70" max="180" step="2" value="110"> <output id="bpm">110</output> BPM</label>
+      <button id="surprise" class="btn" type="button">Surprise me</button>
+      <button id="clear" class="btn" type="button">Clear</button>
+    </div>
+    <div class="gridwrap"><div class="grid" id="grid"></div></div>
+  </section>
+
+  <section class="maker" id="sheet" hidden aria-label="Sheet music">
+    <div class="drop" id="drop">
+      <div id="dropmsg">Add a clear photo or screenshot of sheet music. Drop it here, paste it, or choose a file. One page, or a few lines, works best.</div>
+      <p class="meta" id="nosheet" hidden></p>
+      <div class="pick" id="pickrow">
+        <input id="file" class="sr" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+        <label class="btn" for="file">Choose sheet music</label>
+        <label class="chk"><input id="melody" type="checkbox" checked> Melody only</label>
+        <button id="read" class="go" type="button" disabled>Read the music</button>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+    <div class="result" id="result" hidden>
+      <div>
+        <h2 id="stitle"></h2>
+        <p class="meta" id="smeta"></p>
+      </div>
+      <div class="bar">
+        <button id="splay" class="go" type="button">Play</button>
+        <label class="tempo" for="stempo">Tempo <input id="stempo" type="range" min="40" max="220" step="2" value="100"> <output id="sbpm">100</output> BPM</label>
+      </div>
+      <canvas id="roll" class="roll" role="img" aria-label="The notes of the song, coloured by gorilla"></canvas>
+    </div>
+  </section>
+
+  <div class="status" id="status" role="status" aria-live="polite">Tap a gorilla to make it sing.</div>
+
+  <p class="how">
+    <span><b>Jam:</b> tap, or press keys 1 to 7. The seven notes come from one scale, so most things you play sound good.</span>
+    <span><b>Game:</b> watch the gorillas sing a phrase, then sing it back. Each round adds one note.</span>
+    <span><b>Maker:</b> tap squares to place notes on 16 steps. Each row is one gorilla, higher rows sing higher. Press Play and the song loops.</span>
+    <span><b>Sheet music:</b> add a picture of printed music and Claude reads the notes for you. The gorillas then sing them, moved into a range they can reach.</span>
+  </p>
+</div>
+
+<script>
+(function () {
+  /* Pitch nudge in cents so the sung scale lands on equal temperament. Set every value to 0 to hear the raw recordings. */
+  var TUNE = {"C": 16, "D": -20, "E": -16, "F": -43, "G": -21, "A": -109, "B": -36};
+
+  var G = [
+    { name: 'Bongo', note: 'C', s: 1.0,  c: '#8f9bb3', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACP0lEQVR4Xu2ZsUoDQRCGN+KTmF4IBAsRbCVYpMhDqCCksj6xswoI4kOkSCHBVhALEQL2sfM5VmaTOeb27rzZvd0b0f0wuIne/f/N7M7cXpRKJBKJRCKR+I/0XC76bJpp+/8fZpnTOdogrU8J5WWXGxAUPDk6sA7ZJCV2IqT1q4IfIhY73AQAZcHqz2IhrU8J5YWVALrcxpNR7oOOq5akLwOtNLzweDw36KEmHQMh9QustTavLdQLQuPg6oVdgpDFfFk5Ds2qt+lPX0prNVPqZnrdmXaJfs940fAzy9T5NAvmhbUCuoTOfASCLwKZ+QgEPySsBNAGW1eCYjRhM/utBm+XHiSGPsXM/hovdgly8eJVglAQytHTy1vICZGXHi6h9QtsSw8XHy+se/imBueScR+k9ZEYPhoT0CRK+Vi9m7evz4+N5+Uirc8Nvm8cSoE6PD7V+4MhNz4l2iZBWh/pyofpAYv50jSY27v72sDv9fv53z7X6/w9jKuAC+CuBGl9RMIH6y7IhiaDjgFcPVeXF/kFhUZaHwnhw6yA8WRUKEX7g2HhoZsd5CZcS5i0PiLhw/k2lIt9MV0jrV+XVBuvEkSp6wFdIa2P+PponYBEO1gJgOz6ZjgE0vp0loeOQ+2GyWUDZBNiZyytj8T2UbsCYEOFmyoXfI6pQlofie2j9V0QfjP00yYuJtL6iK+Pxh4AMyBESfFFWp+uhBhxqO0BADxOgN+wq0W6vL+W1kfEfcAzEnxOIoG0PvJbfCQSf4dva1xvgf3D/dAAAAAASUVORK5CYII=' },
+    { name: 'Kiki',  note: 'D', s: 0.93, c: '#c4743a', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACSUlEQVR4Xu2ZoU4DQRCGtwQcigREkYSQkBpUPQgkL1CDQgG+D9BgCQqF6QsgEdRXYRoSQpBUQILCIZbM0rlM9+56s3u7NwT2Cw3bwt3/38zuzO1VqUQikUgkEon/SMvlok+7bW3//9V46nSOOkjrU0J5WeYGBAVPjvatQ0YmKbETIa1fFPwQsVjiJgDICxZ/FgtpfUooL6wE0OXW6Q8zH3RctCR92dNKwwuPx3ODHmrSMRBSf44Xrc1rBvWC0Di4emGXIGQy6BWOQ/PQ+ulPr0prNVbqorvZmHaOrZbxouFnPFVn3XYwL6wV0CR05iMQfBHIzEcg+CFhJYA22LISFKMJm9lvNXi79CAx9Clm9pd4sUuQixevEoSCUI6ub0chJ0RWeriE1p9jVnq4+Hhh3cNXNTiXjPsgrY/E8FGZgCpRyuPHl3l7//xeeV4u0vrc4PvGIReog+11vbu2wo1PjrpJkNZHmvJhesBk0DMN5vzmrjTwOxur2d+e3j6z9zAuAi6AuxKk9REJH6y7IBuaDDoGcPVcHh9mFxQaaX0khA+zAjr94Vwp2rUeutlBrsK1hEnrIxI+nG9DudgX0zTS+mVJtfEqQZSyHtAU0vqIr4/aCUjUg5UAyK5vhkMgrU9neeg4lG6YXDZANiF2xtL6SGwfpSsANlS4qXLB55gipPWR2D5q3wXhN0OLNnExkdZHfH1U9gCYASFKii/S+nQlxIhDaQ8A4HEC/IZdLdLk/bW0PhLTx8ISRJ7lmEQ0GXxAWh/5LT4Sib/HN2Scc2/ccYPqAAAAAElFTkSuQmCC' },
+    { name: 'Juma',  note: 'E', s: 0.87, c: '#e2a21b', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACRUlEQVR4Xu2Zv0oDQRDGN2KTJoX4ABHBIkXA0lZS+gg+QR4gxaGVckUeIE/gI1iKlpaCRUBBSGMnFjYpV2bNhLnNrbd/b4Lujxzchdx+383szu5ehMhkMplMJpP5j3RcHvq+6Ev996flwqmNELj1KbG87NoGBAVPzidVI2KqkpI6Edz6dcGPEYsd2wQAuqDpu1Rw61NiebFKAB1u3cF47YOe1w1JX46lkHDg/dg26KEmPQdi6ld4k1IdK6gXhMbB1Yt1CUKW81nteWyeOj/z07uQUpRCvBQHrWlvcNhRXiR8yoV4KPrRvFiNgDahPR+B4LNAej4CwY+JVQLoBGsqQSkmYdX7tQleLz1ICn2K6v0GL3oJcvHiVYJQEMrR4800ZodYlx5bYutXWJUeW3y8WK3hmyY4l4z7wK2PpPDRmIAmUcrd85e6LG8/G9u1hVvfNvi+cdgIVHG2J0fDnm18NghNArc+0pYPNQkv5zMJB4iaIt8/2l8fAF6b+K0tHW59hMOH1SpIB4KP0HMAR8/l9Fo9kDFDAXDr1z27bxzUKqg7GFdK0WjYqwROb7wJ1xLGrY9w+HBehtqiP0zbcOubkqrjVYIoi9ePtmO7VfqIbxyCE5AJwyoBkF3fDMeAW5/28thxMG6YXDZAOjF2xtz6SGofxhEAGyrcVLngc08d3PpIah/BqyD8Z+hqcuGSp2hw6yO+PhrnAOgBMUqKL9z6dCSkiINxDgDwdQLsapE219fc+gi7D3xH4tuLQ+HWR7bFRybzd/gG/blr8LDTlhAAAAAASUVORK5CYII=' },
+    { name: 'Zuri',  note: 'F', s: 0.81, c: '#b24fa0', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACQ0lEQVR4Xu2Zv07DMBDGXcQTdOrAgIC5EgtD1ZEHqJgYmRk7MIe1Q9mYGWFBfQDGqgMLEjMgBpCY+gpGZ3rVxYmJ/+Yq8E+NlFSNvy939tlOhchkMplMJpP5j3RcHno6KKT++/GicGojBG59Siwv27YBQcGzi+PyLROhkpI6Edz6dcGPEYst2wQAFUHDd6ng1qfE8mKVADrcuqPh2gc9rxuSvhxKIeHA+7Ft0ENNeg7E1C/xKqU6VlAvCI2DqxfrEoQsZ/Pa89g8dX7mp08hpVgIcTe4bE27wn5HeZHwWRTialBE82I1AtqE9nwEgs8C6fkIBD8mVgmgE6ypBKWYhFXv1yZ4vfQgKfQpqvcbvOglyMWLVwlCQShHN5OHmB1iXXpsia1fYlV6bPHxYrWGb5rgXDLuA7c+ksJHYwKaRCmPX8/q8vbtvrFdW7j1bYPvG4dKoE73TuRRr28bnwqhSeDWR9ryoSbh5Wwu4QBRU+QPdnbXB4DXJn5rS4dbH+HwYbUK0oHgI/QcwNFzPR2rBzJmKABu/bpn942DWgV1R8NSKTrq9UuB0xtvwrWEcesjHD6cl6G26A/TNtz6pqTqeJUgysvHe9ux3Sh9xDcOwQnIhGGVAMiub4ZjwK1Pe3nsOBg3TC4bIJ0YO2NufSS1D+MIgA0Vbqpc8LmnDm59JLWP4FUQ/jN0Pp665Cka3PqIr4/GOQB6QIyS4gu3Ph0JKeJgnAMAfJ0Au1qkzfU1tz7C7gPfkfj24lC49ZFN8ZHJ/B2+AQqBamohA+D/AAAAAElFTkSuQmCC' },
+    { name: 'Tau',   note: 'G', s: 0.75, c: '#22b3a4', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACTUlEQVR4Xu2ZvUoDQRDHN2KVwiqItgoWKQIi5DlSpLawyhOkM0Xs8gSpLKxT5DkEESxSCNqJIqksbFdmkwlzm1tvP2+C7g8O9sLd/v87s58XITKZTCaTyWT+Iw2XRh9NxlJ//mM4cqojBG59Siwv+7YBQcHpVb/wykAIlZTUieDWLwt+jFjs2SYA0AVNv6WCW58Sy4tVAuhw67XaGx+0XDYkfTmXQsKF72PdoIeatAzE1C/wIqW61lAvCI2DqxerBFDmy8XmlpZj89hYrU9vQsqH4bWqHvRQk5aTc9pQXqQQ8n042nhBQuLgnIDU0J6PXExuUsuWQ3o+cjwZR/VilQC6wJqmoBSLMPR+aK2urw95/ZkUQO83edH9uMTCehdEhxsKwtAb3M6ithenHlti6xdYTz22+Hix2sNXLXAuGfeBWx9J4aMyAVWilO/7J3X7NZtV1msLt75t8H3jsBWog35fNrsd2/hsEZoEbn2kLh9qEZ4vFxIuEDVF/vDsZHMBeG/it7p0uPURDh9WuyAdCD5CywCOnrvpWDXImKEAuPXL2u4bB7UL6rXahamo2e0UAqdXXoXrFMatj3D4cN6G2qI3pm649U1J1fGagiifz691x3an9BHfOAQnIBOGVQIgu74ZjgG3Pu3lseNgPDC5HIB0YpyMufWR1D6MIwAOVHiocsHnnTK49ZHUPoJ3QfjP0OVg9Z28brj1EV8flWsA9IAYU4ov3Pp0JKSIg3ENAPBzApxqkTr319z6CLsP/Ebi24tD4dZHdsVHJvN3+AG+Mm9YAXn1TgAAAABJRU5ErkJggg==' },
+    { name: 'Mosi',  note: 'A', s: 0.69, c: '#e0583f', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACQElEQVR4Xu2ZMU7DMBSGXdQzdIGhEh3YELCVC0TqDTgDJ+jQoUNPwBm4AVJO0I0iNoYiMVAJcYZKRs/0VS9uTJ4dOw+BPzVSUjX+/7xnP9upUplMJpPJZDL/kZ7PQz8WY23//qpcerXRBml9SiwvfW5AUPB8MasaUXOTlNSJkNavC36MWBxxEwDYgq7vUiGtT4nlhZUAOtz6l8XeBz2vG5KhXGil4cD7sW3QQ016DsTUr/CqtTl2UC8IjYOvF3YJQrarsvY8Nk+97/lpo7RWpVIfxXVn2gec9owXDZ9yqVbFOJoX1gjoEtrzEQi+CKTnIxD8mLASQCdYVwlKMQmb3m9N8HbpQVLoU0zvd3ixS5CPl6AShIJQjp6n85gdYl96uMTWr7ArPVxCvLDW8E0TnE/GQ5DWR1L4aExAkyjl4e3TXM5e1o3tcpHW5wY/NA4HgZqfjfRkOODG54C2SZDWR7ryYSbh7arUcICoK/LHo5P9AeC1i5/aspHWRyR8sFZBNhB8hJ4DOHqm93fmgZwZaoG0ft2zh8bBrIL6l0WlFE2Gg0rg7Mab8C1h0vqIhA/vZSgX+2G6RlrflVSboBJE2azfu47tr9JHQuPQOgGZdrASANkNzXAMpPVpL48dB+eGyWcDZBNjZyytj6T24RwBsKHCTZUPIffUIa2PpPbRehWE/wwtbm598hQNaX0k1EfjHAA9IEZJCUVan46EFHFwzgEAvk6AXS3S5fpaWh8R94HvSEJ7cVuk9ZHf4iOT+Tt8AYnrbZ2SV6VwAAAAAElFTkSuQmCC' },
+    { name: 'Pip',   note: 'B', s: 0.62, c: '#4f86e8', sheet: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAACRklEQVR4Xu2ZvU4CQRDHD8NTUFggJY2diQQT3sKOmtqKwsKCypqazrcwkZyJnY0lUpjoU5CsmYPBueXWm/26Ibq/5JI9crf//87s55FliUQikUgkEv+Rlk2jh5Nc6c8v5wOrOnyQ1qeE8tLmBgQFZzcXpVem2TYpsRMhrV8V/BCxOOEmANAFTb/FQlqfEsoLKwF0uA26P4OGlquGpCvnKlNw4ftYN+ihJi0DIfVLvCtVXDuoF4TGwdYLKwGUfL3Z39JyaF5b2/XpM1PqYX5ZVA96qEnL0TlrFV5Ulqmn+WDvBfGJg3UCYkN7PnI9eY4tWw3p+cjVJA/qhZUAusCapqAYizD0fmitrq8Pef2ZGEDvN3nR/djEgr0LosMNBWHoTe9fgrYXpx4uofVL7KYeLi5eWHv4ugXOJuMuSOsjMXzUJqBOlPL19ljcrpa3tfVykdbnBt81DgeB6g3vVKc/4sbnAN8kSOsjTfkoFuF8vVFwgagp8t3e6f4C8N7Eb3XpSOsjEj5YuyAdCD5CywCOnsViWjTImCEPpPWr2u4ah2IXNOi2S1NRpz8qBU6vvA7bKUxaH5HwYb0N5aI3pmmk9U1J1XGagijr1UfTsT0qfcQ1Dt4JSPjBSgBk1zXDIZDWp708dByMByabA5BOiJOxtD4S24dxBMCBCg9VNri8U4W0PhLbh/cuCP8ZGo9nNnkKhrQ+4uqjdg2AHhBiSnFFWp+OhBhxMK4BAH5OgFMt0uT+WlofEfeB30hce7Ev0vrIsfhIJP4O39kKcaoeTMVsAAAAAElFTkSuQmCC' }
+  ];
+
+  function gorillaHTML(g) {
+    return '<span class="pose"><span class="spr" style="background-image:url(' + g.sheet + ')"></span></span>';
+  }
+
+  var row = document.getElementById('row');
+  var btns = G.map(function (g, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'g';
+    b.style.setProperty('--s', g.s);
+    b.style.setProperty('--c', g.c);
+    b.setAttribute('aria-label', g.name + ', sings ' + g.note + '. Key ' + (i + 1));
+    b.innerHTML = '<span class="key" aria-hidden="true">' + (i + 1) + '</span>' + gorillaHTML(g) +
+      '<span class="tag"><span class="nm">' + g.name + '</span><span class="nt">' + g.note + '</span></span>';
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); press(i); });
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) press(i); } });
+    row.appendChild(b);
+    return b;
+  });
+
+  /* ---------- audio: the recorded voices ---------- */
+  var ctx, master, raw = [], buffers = [], decoding = null, ready = false;
+
+  var loading = Promise.all(G.map(function (g, i) {
+    return fetch('sounds/' + g.note + '.wav')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) { raw[i] = ab; });
+  }));
+  loading.catch(function () {});
+
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      var comp = ctx.createDynamicsCompressor();
+      master = ctx.createGain();
+      master.gain.value = 1.3;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      var d = ctx.createDelay(); d.delayTime.value = 0.22;
+      var fb = ctx.createGain(); fb.gain.value = 0.25;
+      var wet = ctx.createGain(); wet.gain.value = 0.16;
+      master.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(comp);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function decodeAll() {
+    if (!decoding) {
+      decoding = loading.then(function () {
+        var c = audio();
+        return Promise.all(raw.map(function (ab, i) {
+          return new Promise(function (res, rej) {
+            c.decodeAudioData(ab.slice(0), function (b) { buffers[i] = b; res(); }, rej);
+          });
+        }));
+      }).then(function () { ready = true; });
+    }
+    return decoding;
+  }
+
+  /* Unlock audio on the first touch, click or key, then start decoding. */
+  function unlock() {
+    audio();
+    decodeAll().catch(function () {});
+    if (ctx && ctx.state === 'running') {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.removeEventListener(ev, unlock); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+
+  function whenReady(fn) {
+    audio();
+    if (ready) { fn(); return; }
+    var prev = statusEl.textContent, prevCls = statusEl.className;
+    say('Loading the choir…');
+    decodeAll().then(function () {
+      if (statusEl.textContent === 'Loading the choir…') { statusEl.textContent = prev; statusEl.className = prevCls; }
+      fn();
+    }).catch(function () {
+      decoding = null;
+      say('The voice recordings could not load. Reload the page to try again.', true);
+    });
+  }
+
+  var live = [];
+  function sing(i, when, semis, hold) {
+    var c = audio(), s = c.createBufferSource(), g = c.createGain();
+    var rate = Math.pow(2, ((semis || 0) * 100 + (TUNE[G[i].note] || 0)) / 1200);
+    var t = when || c.currentTime, dur = buffers[i].duration / rate;
+    s.buffer = buffers[i];
+    s.playbackRate.value = rate;
+    if (hold && hold + 0.08 < dur) {
+      g.gain.setValueAtTime(1, t + hold);
+      g.gain.linearRampToValueAtTime(0.0001, t + hold + 0.08);
+    }
+    s.connect(g); g.connect(master);
+    s.start(t);
+    var v = { s: s, g: g };
+    live.push(v);
+    s.onended = function () {
+      var k = live.indexOf(v);
+      if (k >= 0) live.splice(k, 1);
+      try { g.disconnect(); } catch (e) {}
+    };
+    return hold ? Math.min(dur, hold + 0.08) : dur;
+  }
+  function hush() {
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    live.slice().forEach(function (v) {
+      try {
+        v.g.gain.cancelScheduledValues(t);
+        v.g.gain.setValueAtTime(v.g.gain.value, t);
+        v.g.gain.linearRampToValueAtTime(0.0001, t + 0.05);
+        v.s.stop(t + 0.06);
+      } catch (e) {}
+    });
+  }
+
+  function buzz() {
+    var c = audio(), t = c.currentTime;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(55, t + 0.35);
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.45);
+  }
+
+  /* ---------- visuals ---------- */
+  function show(i, dur) {
+    var el = btns[i];
+    el.classList.add('singing');
+    var n = document.createElement('span');
+    n.className = 'note';
+    n.textContent = Math.random() < 0.5 ? '♪' : '♫';
+    n.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    el.appendChild(n);
+    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 1000);
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('singing'); }, dur * 1000);
+  }
+  function voice(i) { var dur = sing(i); show(i, dur); return dur; }
+
+  /* ---------- state ---------- */
+  var mode = 'jam';          // 'jam' | 'game'
+  var phase = 'idle';        // game: idle | watch | echo | wait | over ; jam: idle | song
+  var seq = [], pos = 0, round = 0, best = 0, timers = [];
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $('status'), goBtn = $('go'), stats = $('stats');
+
+  try { best = parseInt(localStorage.getItem('gorilla-choir-best') || '0', 10) || 0; } catch (e) {}
+  $('best').textContent = best;
+
+  function say(msg, bad) { statusEl.textContent = msg; statusEl.className = 'status' + (bad ? ' bad' : ''); }
+  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function setMode(m) {
+    clearTimers();
+    if (m !== 'maker') stopMaker(true);
+    if (m !== 'sheet') stopSheet(true);
+    mode = m; phase = 'idle'; seq = []; round = 0;
+    $('m-jam').setAttribute('aria-pressed', m === 'jam');
+    $('m-game').setAttribute('aria-pressed', m === 'game');
+    $('m-song').setAttribute('aria-pressed', m === 'maker');
+    $('m-sheet').setAttribute('aria-pressed', m === 'sheet');
+    stats.hidden = m !== 'game';
+    $('maker').hidden = m !== 'maker';
+    $('sheet').hidden = m !== 'sheet';
+    goBtn.hidden = m === 'maker' || m === 'sheet';
+    $('round').textContent = 0;
+    goBtn.textContent = m === 'jam' ? 'Sing me a song' : 'Start';
+    if (m === 'jam') say('Tap a gorilla to make it sing.');
+    else if (m === 'game') say('Press Start. The choir sings first, then you copy it.');
+    else if (m === 'maker') say('Tap squares to place notes, then press Play.');
+    else { say(sh.song ? 'Press Play to hear the song.' : 'Add a picture of sheet music, then press \u201cRead the music\u201d.'); drawRollSoon(); }
+  }
+  $('m-jam').addEventListener('click', function () { setMode('jam'); });
+  $('m-game').addEventListener('click', function () { setMode('game'); });
+  $('m-song').addEventListener('click', function () { setMode('maker'); });
+  $('m-sheet').addEventListener('click', function () { setMode('sheet'); });
+
+  /* ---------- free jam song ---------- */
+  var SONG = [0, 2, 4, 2, 5, 4, 2, 3, 1, 0, 4, 2, 4, 6, 5, 4, 2, 0];
+  function playSong() {
+    clearTimers();
+    phase = 'song';
+    say('The choir is warming up.');
+    SONG.forEach(function (n, k) {
+      later(function () { voice(n); }, k * 440);
+    });
+    later(function () { phase = 'idle'; say('Your turn. Tap a gorilla or press 1 to 7.'); }, SONG.length * 440 + 500);
+  }
+
+  /* ---------- song maker ---------- */
+  var STEPS = 16;
+  var DEFAULT_SONG = [0, -1, 2, -1, 4, 2, -1, 5, 4, -1, 2, 3, 1, -1, 0, -1];
+  var mk = { grid: [], cells: [], playing: false, step: 0, next: 0, timer: null, vis: [], bpm: 110, now: -1 };
+  var gridEl = $('grid'), playBtn = $('play'), tempoEl = $('tempo');
+
+  function blank() {
+    return G.map(function () { var r = []; for (var c = 0; c < STEPS; c++) r.push(false); return r; });
+  }
+  mk.grid = blank();
+  DEFAULT_SONG.forEach(function (r, c) { if (r >= 0) mk.grid[r][c] = true; });
+  try {
+    var saved = JSON.parse(localStorage.getItem('gorilla-choir-song') || 'null');
+    if (saved && saved.rows && saved.rows.length === G.length) {
+      saved.rows.forEach(function (str, r) {
+        if (typeof str !== 'string') return;
+        for (var c = 0; c < STEPS; c++) mk.grid[r][c] = str.charAt(c) === '1';
+      });
+      if (saved.bpm >= 70 && saved.bpm <= 180) mk.bpm = saved.bpm;
+    }
+  } catch (e) {}
+
+  function saveSong() {
+    try {
+      localStorage.setItem('gorilla-choir-song', JSON.stringify({
+        bpm: mk.bpm,
+        rows: mk.grid.map(function (r) { return r.map(function (v) { return v ? '1' : '0'; }).join(''); })
+      }));
+    } catch (e) {}
+  }
+
+  function paintCell(r, c) {
+    var b = mk.cells[r][c], on = mk.grid[r][c];
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function repaint() { for (var r = 0; r < G.length; r++) for (var c = 0; c < STEPS; c++) paintCell(r, c); }
+
+  for (var rr = G.length - 1; rr >= 0; rr--) {
+    (function (r) {
+      var lab = document.createElement('div');
+      lab.className = 'lab';
+      lab.style.setProperty('--c', G[r].c);
+      lab.title = G[r].name;
+      lab.innerHTML = '<i></i><span>' + G[r].note + '</span>';
+      gridEl.appendChild(lab);
+      mk.cells[r] = [];
+      for (var c = 0; c < STEPS; c++) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cell' + (((c >> 2) & 1) ? ' alt' : '');
+        b.style.setProperty('--c', G[r].c);
+        b.dataset.r = r; b.dataset.c = c;
+        b.setAttribute('aria-label', G[r].name + ' ' + G[r].note + ', step ' + (c + 1));
+        gridEl.appendChild(b);
+        mk.cells[r][c] = b;
+      }
+    })(rr);
+  }
+  repaint();
+
+  function setCell(r, c, v) {
+    if (mk.grid[r][c] === v) return;
+    mk.grid[r][c] = v;
+    paintCell(r, c);
+    saveSong();
+  }
+
+  /* Mouse: press and drag across squares to paint. Touch and keyboard: tap to toggle. */
+  var paintVal = null, skipClick = false;
+  gridEl.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('.cell');
+    if (!b || e.pointerType !== 'mouse') return;
+    e.preventDefault();
+    var r = +b.dataset.r, c = +b.dataset.c;
+    paintVal = !mk.grid[r][c];
+    skipClick = true;
+    setCell(r, c, paintVal);
+    if (paintVal) whenReady(function () { voice(r); });
+  });
+  gridEl.addEventListener('pointerover', function (e) {
+    if (paintVal === null || e.pointerType !== 'mouse' || !(e.buttons & 1)) return;
+    var b = e.target.closest('.cell');
+    if (b) setCell(+b.dataset.r, +b.dataset.c, paintVal);
+  });
+  document.addEventListener('pointerup', function () {
+    paintVal = null;
+    setTimeout(function () { skipClick = false; }, 60);
+  });
+  gridEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.cell');
+    if (!b) return;
+    if (skipClick) { skipClick = false; return; }
+    var r = +b.dataset.r, c = +b.dataset.c, v = !mk.grid[r][c];
+    setCell(r, c, v);
+    if (v) whenReady(function () { voice(r); });
+  });
+
+  function moveHead(s) {
+    clearHead();
+    mk.now = s;
+    for (var r = 0; r < G.length; r++) mk.cells[r][s].classList.add('now');
+  }
+  function clearHead() {
+    if (mk.now >= 0) for (var r = 0; r < G.length; r++) mk.cells[r][mk.now].classList.remove('now');
+    mk.now = -1;
+  }
+
+  function stepSecs() { return 60 / mk.bpm / 2; }   // eighth notes
+
+  function scheduleStep(s, t) {
+    var hits = [];
+    for (var r = 0; r < G.length; r++) if (mk.grid[r][s]) hits.push([r, sing(r, t)]);
+    var delay = Math.max(0, (t - ctx.currentTime) * 1000);
+    mk.vis.push(setTimeout(function () {
+      if (!mk.playing) return;
+      moveHead(s);
+      hits.forEach(function (h) { show(h[0], h[1]); });
+    }, delay));
+    if (mk.vis.length > 64) mk.vis.shift();
+  }
+
+  function tick() {
+    var now = ctx.currentTime;
+    if (mk.next < now - 0.3) mk.next = now + 0.05;     // tab was asleep: skip ahead instead of bursting
+    while (mk.next < now + 0.12) {
+      scheduleStep(mk.step, mk.next);
+      mk.next += stepSecs();
+      mk.step = (mk.step + 1) % STEPS;
+    }
+  }
+
+  function startMaker() {
+    whenReady(function () {
+      if (mode !== 'maker' || mk.playing) return;
+      var c = audio();
+      mk.playing = true; mk.step = 0; mk.next = c.currentTime + 0.08;
+      mk.timer = setInterval(tick, 25);
+      tick();
+      playBtn.textContent = 'Stop';
+      say('Playing. Change squares while it loops, or tap a gorilla to sing along.');
+    });
+  }
+  function stopMaker(silent) {
+    if (mk.timer) clearInterval(mk.timer);
+    mk.timer = null;
+    mk.vis.forEach(clearTimeout); mk.vis = [];
+    mk.playing = false;
+    clearHead();
+    playBtn.textContent = 'Play';
+    if (!silent && mode === 'maker') say('Stopped. Tap squares to place notes, then press Play.');
+  }
+  playBtn.addEventListener('click', function () { if (mk.playing) stopMaker(); else startMaker(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && mk.playing) stopMaker(); });
+
+  tempoEl.value = mk.bpm;
+  $('bpm').textContent = mk.bpm;
+  tempoEl.addEventListener('input', function () {
+    mk.bpm = +tempoEl.value;
+    $('bpm').textContent = mk.bpm;
+    saveSong();
+  });
+
+  $('surprise').addEventListener('click', function () {
+    var g = blank(), r = 3, moves = [-2, -1, -1, 0, 1, 1, 2];
+    for (var c = 0; c < STEPS; c++) {
+      if (c % 4 === 0 || Math.random() < 0.6) {
+        r = Math.max(0, Math.min(G.length - 1, r + moves[Math.floor(Math.random() * moves.length)]));
+        g[r][c] = true;
+      }
+    }
+    g[0][0] = true; g[0][8] = true;                    // low gorilla keeps the beat
+    mk.grid = g; repaint(); saveSong();
+    if (!mk.playing) say('Fresh tune. Press Play to hear it.');
+  });
+  $('clear').addEventListener('click', function () {
+    mk.grid = blank(); repaint(); saveSong();
+    if (!mk.playing) say('Cleared. Tap squares to place notes.');
+  });
+
+  /* ---------- sheet music ---------- */
+  /*PURE-START*/
+  var PCMAP = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]];
+  var LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function parseNotes(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (n) {
+      if (!n) return;
+      var m = /^([A-G])([#b]?)(-?\d)$/.exec(String(n.pitch || '').trim());
+      var st = Number(n.start), du = Number(n.dur);
+      if (!m || !isFinite(st) || !isFinite(du) || st < 0 || du <= 0) return;
+      var midi = (parseInt(m[3], 10) + 1) * 12 + LETTER[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+      out.push({ start: Math.min(st, 4000), dur: Math.min(du, 32), midi: midi });
+    });
+    out.sort(function (a, b) { return a.start - b.start || a.midi - b.midi; });
+    return out.slice(0, 400);
+  }
+  function planNotes(notes) {
+    var ms = notes.map(function (n) { return n.midi; }).sort(function (a, b) { return a - b; });
+    var median = ms[Math.floor(ms.length / 2)];
+    var shift = Math.round((65.5 - median) / 12);       // whole octaves, so the tune stays the same tune
+    var plan = [], lo = 999, hi = -999, total = 0;
+    notes.forEach(function (n) {
+      var m = n.midi + shift * 12;
+      var pc = ((m % 12) + 12) % 12, o = Math.floor(m / 12) - 1;
+      while (o - 4 < -2) o++;
+      while (o - 4 > 2) o--;
+      m = (o + 1) * 12 + pc;
+      var map = PCMAP[pc];
+      plan.push({ start: n.start, dur: n.dur, g: map[0], semis: (o - 4) * 12 + map[1], midi: m });
+      lo = Math.min(lo, m); hi = Math.max(hi, m); total = Math.max(total, n.start + n.dur);
+    });
+    return { plan: plan, shift: shift, lo: lo, hi: hi, total: total };
+  }
+  /*PURE-END*/
+
+  var sh = { files: [], urls: [], song: null, plan: [], lo: 0, hi: 0, total: 0, bars: 4, bpm: 100,
+             playing: false, t0: 0, vis: [], raf: 0, ctl: null, reading: false, sample: null, maxCount: 4 };
+  var fileEl = $('file'), readBtn = $('read'), thumbs = $('thumbs'), dropEl = $('drop'),
+      resultEl = $('result'), splay = $('splay'), stempo = $('stempo'), roll = $('roll');
+
+  function noSheet(msg) {
+    sh.sample = null;
+    $('nosheet').textContent = msg || 'Reading sheet music needs Claude, which is not available in this view.';
+    $('nosheet').hidden = false;
+    $('pickrow').hidden = true;
+    $('dropmsg').hidden = true;
+    thumbs.textContent = '';
+  }
+  function updateRead() { readBtn.disabled = !(sh.sample && sh.files.length) && !sh.reading; }
+
+  (function () {
+    if (!window.claude || !window.claude.use) { noSheet(); return; }
+    window.claude.use('sample').then(function (s) {
+      if (!s) { noSheet(); return; }
+      return s.limits().then(function (lim) {
+        if (!lim || !lim.images) { noSheet(); return; }
+        sh.sample = s;
+        sh.maxCount = lim.images.maxCount || 4;
+        if (lim.images.mediaTypes && lim.images.mediaTypes.length) fileEl.accept = lim.images.mediaTypes.join(',');
+        updateRead();
+      });
+    }).catch(function () { noSheet(); });
+  })();
+
+  function addFiles(list) {
+    var arr = Array.prototype.slice.call(list || []).filter(function (f) { return /^image\//.test(f.type); });
+    if (!arr.length) { say('That is not a picture. Choose a photo or screenshot of the sheet music.', true); return; }
+    if (arr.length > sh.maxCount) { arr = arr.slice(0, sh.maxCount); }
+    sh.urls.forEach(function (u) { URL.revokeObjectURL(u); });
+    sh.files = arr;
+    sh.urls = arr.map(function (f) { return URL.createObjectURL(f); });
+    thumbs.textContent = '';
+    sh.urls.forEach(function (u, i) {
+      var im = document.createElement('img');
+      im.src = u; im.alt = 'Page ' + (i + 1) + ' of the sheet music';
+      thumbs.appendChild(im);
+    });
+    updateRead();
+    if (sh.sample) say('Press “Read the music” when the picture looks right.');
+  }
+  fileEl.addEventListener('change', function () { addFiles(fileEl.files); });
+  dropEl.addEventListener('dragover', function (e) { e.preventDefault(); dropEl.classList.add('over'); });
+  dropEl.addEventListener('dragleave', function () { dropEl.classList.remove('over'); });
+  dropEl.addEventListener('drop', function (e) {
+    e.preventDefault(); dropEl.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && sh.sample) addFiles(e.dataTransfer.files);
+  });
+  document.addEventListener('paste', function (e) {
+    if (mode !== 'sheet' || !sh.sample || !e.clipboardData) return;
+    var files = [];
+    Array.prototype.forEach.call(e.clipboardData.items || [], function (it) {
+      if (it.kind === 'file' && /^image\//.test(it.type)) { var f = it.getAsFile(); if (f) files.push(f); }
+    });
+    if (files.length) { e.preventDefault(); addFiles(files); }
+  });
+
+  function buildPrompt(melodyOnly, pages) {
+    return [
+      'You are reading sheet music from ' + (pages > 1 ? 'the attached images (pages in order)' : 'the attached image') + ' so a program can play it.',
+      'Reply with only JSON in exactly this shape:',
+      '{"title": string, "bpm": number, "beatsPerBar": number, "notes": [{"start": number, "dur": number, "pitch": "C4"}]}',
+      'Rules:',
+      '- start and dur are measured in quarter-note beats from the very beginning, where the first beat is 0. A quarter note has dur 1, an eighth 0.5, a half note 2, a dotted quarter 1.5, an eighth-note triplet 0.333.',
+      '- pitch is a letter A to G, then # or b if sharp or flat, then the octave number, with middle C written C4. Read the clef and apply the key signature and any accidentals earlier in the same bar, so the pitch is what is actually heard.',
+      '- Do not output rests; they only push later start times further out. Join tied notes into one note with the combined dur. Skip grace notes, ornaments, dynamics and lyrics.',
+      '- Play a repeated section twice by writing it out twice. Ignore first and second endings beyond that.',
+      '- bpm is the printed tempo if there is one, otherwise a sensible tempo for the style, or 100 if unsure.',
+      melodyOnly ? '- Write only the main melody, the top line that carries the tune, one note at a time.' : '- Write every printed note. Notes in a chord share the same start.',
+      '- Write at most 400 notes. If the music is longer, stop at a bar line.',
+      '- If the picture is not sheet music or cannot be read, reply with {"error": "a short reason"} instead.'
+    ].join('\n');
+  }
+
+  function sheetError(e) {
+    var c = e && e.code;
+    if (c === 'cancelled') return 'Cancelled.';
+    if (c === 'invalid_json') return 'Claude’s answer could not be turned into notes. Try again, or crop the picture to fewer lines.';
+    if (c === 'image_rejected') return 'That picture could not be used. Try a PNG or JPG under 20 MB.';
+    if (c === 'rate_limited' && e.reason === 'usage_limit') return 'You have used up your Claude usage for now, and reading music counts toward it. Try again once your limit resets. You can still play and make songs in the other modes.';
+    if (c === 'rate_limited') return 'Claude is getting too many requests right now. Wait a minute, then press Read the music again.';
+    if (c === 'session_expired') return 'Your session expired. Reload the page and sign in again.';
+    if (c === 'refused') return 'Claude would not read that picture. Try a different one.';
+    return 'Something went wrong while reading the music. Try again in a moment.';
+  }
+
+  readBtn.addEventListener('click', function () {
+    if (sh.reading) { if (sh.ctl) sh.ctl.abort(); return; }
+    if (!sh.sample || !sh.files.length) return;
+    stopSheet(true);
+    sh.reading = true;
+    sh.ctl = new AbortController();
+    readBtn.textContent = 'Cancel';
+    say('Claude is reading the music. This can take a minute.');
+    sh.sample.json(buildPrompt($('melody').checked, sh.files.length), {
+      images: sh.files, modelTier: 'default', signal: sh.ctl.signal, cache: false
+    }).then(function (data) {
+      loadSong(data);
+    }).catch(function (e) {
+      if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled' || e.code === 'images_unavailable' ||
+                e.code === 'capability_disabled' || e.code === 'not_declared')) {
+        noSheet('Reading sheet music needs your OK to use Claude, and that was not given in this view.');
+        say('Sheet music reading is off in this view.', true);
+        return;
+      }
+      say(sheetError(e), e && e.code !== 'cancelled');
+    }).then(function () {
+      sh.reading = false; sh.ctl = null;
+      readBtn.textContent = 'Read the music';
+      updateRead();
+    });
+  });
+
+  function loadSong(d) {
+    if (d && d.error) { say('No music found in that picture: ' + String(d.error).slice(0, 140), true); return; }
+    var notes = parseNotes(d && d.notes);
+    if (!notes.length) { say('No notes came back. Try a closer, clearer picture.', true); return; }
+    var p = planNotes(notes);
+    var bpm = Number(d.bpm);
+    if (!isFinite(bpm)) bpm = 100;
+    bpm = Math.max(40, Math.min(220, Math.round(bpm)));
+    var bars = Number(d.beatsPerBar);
+    sh.song = { title: String(d.title || 'Untitled').slice(0, 80) };
+    sh.plan = p.plan; sh.lo = p.lo; sh.hi = p.hi; sh.total = p.total;
+    sh.bars = (isFinite(bars) && bars >= 1 && bars <= 12) ? bars : 4;
+    sh.bpm = bpm;
+    $('stitle').textContent = sh.song.title;
+    var secs = Math.round(p.total * 60 / bpm);
+    $('smeta').textContent = p.plan.length + (p.plan.length === 1 ? ' note' : ' notes') + ', about ' + secs + ' seconds' +
+      (p.shift ? ' · moved ' + Math.abs(p.shift) + (Math.abs(p.shift) === 1 ? ' octave ' : ' octaves ') + (p.shift > 0 ? 'up' : 'down') + ' so the gorillas can sing it' : '');
+    stempo.value = bpm; $('sbpm').textContent = bpm;
+    resultEl.hidden = false;
+    say('Got it. Press Play to hear the gorillas sing it. If a note is wrong, try a closer picture.');
+    drawRollSoon();
+  }
+
+  function drawRollSoon() { requestAnimationFrame(function () { drawRoll(-1); }); }
+  function drawRoll(beat) {
+    if (resultEl.hidden) return;
+    var dpr = window.devicePixelRatio || 1, w = roll.clientWidth, h = roll.clientHeight;
+    if (!w || !h) return;
+    if (roll.width !== Math.round(w * dpr) || roll.height !== Math.round(h * dpr)) {
+      roll.width = Math.round(w * dpr); roll.height = Math.round(h * dpr);
+    }
+    var x = roll.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, w, h);
+    if (!sh.plan.length) return;
+    var cs = getComputedStyle(document.documentElement);
+    var line = cs.getPropertyValue('--line').trim() || '#c9d8c0', fg = cs.getPropertyValue('--fg').trim() || '#000';
+    var padX = 8, padY = 8, span = sh.hi - sh.lo + 1;
+    var rowH = Math.min(16, (h - padY * 2) / span), top = (h - rowH * span) / 2;
+    var sx = (w - padX * 2) / Math.max(sh.total, 1);
+    x.strokeStyle = line; x.lineWidth = 1;
+    for (var b = 0; b <= sh.total; b += sh.bars) {
+      var lx = Math.round(padX + b * sx) + 0.5;
+      x.beginPath(); x.moveTo(lx, 4); x.lineTo(lx, h - 4); x.stroke();
+    }
+    sh.plan.forEach(function (n) {
+      var nx = padX + n.start * sx, nw = Math.max(3, n.dur * sx - 1.5), ny = top + (sh.hi - n.midi) * rowH;
+      x.fillStyle = G[n.g].c;
+      x.beginPath();
+      if (x.roundRect) x.roundRect(nx, ny + 1, nw, Math.max(3, rowH - 2), 3); else x.rect(nx, ny + 1, nw, Math.max(3, rowH - 2));
+      x.fill();
+    });
+    if (beat >= 0 && beat <= sh.total) {
+      var px = padX + beat * sx;
+      x.fillStyle = fg;
+      x.fillRect(px - 1, 2, 2, h - 4);
+    }
+  }
+  window.addEventListener('resize', function () { if (mode === 'sheet') drawRoll(sh.playing && ctx ? (ctx.currentTime - sh.t0) * sh.bpm / 60 : -1); });
+
+  function frame() {
+    if (!sh.playing) return;
+    drawRoll((ctx.currentTime - sh.t0) * sh.bpm / 60);
+    sh.raf = requestAnimationFrame(frame);
+  }
+
+  function playSheet() {
+    whenReady(function () {
+      if (mode !== 'sheet' || !sh.plan.length || sh.playing) return;
+      var c = audio(), spb = 60 / sh.bpm, last = 0;
+      sh.t0 = c.currentTime + 0.15;
+      sh.playing = true;
+      splay.textContent = 'Stop';
+      say('Playing “' + sh.song.title + '”.');
+      sh.plan.forEach(function (n) {
+        var t = sh.t0 + n.start * spb, hold = Math.max(0.12, n.dur * spb);
+        var d = sing(n.g, t, n.semis, hold);
+        sh.vis.push(setTimeout(function () { if (sh.playing) show(n.g, d); }, Math.max(0, (t - c.currentTime) * 1000)));
+        last = Math.max(last, n.start * spb + d);
+      });
+      sh.vis.push(setTimeout(function () { stopSheet(false, true); }, (sh.t0 - c.currentTime + last + 0.4) * 1000));
+      sh.raf = requestAnimationFrame(frame);
+    });
+  }
+  function stopSheet(silent, finished) {
+    sh.vis.forEach(clearTimeout); sh.vis = [];
+    cancelAnimationFrame(sh.raf);
+    var was = sh.playing;
+    sh.playing = false;
+    if (was && !finished) hush();
+    splay.textContent = 'Play';
+    if (was) drawRoll(-1);
+    if (!silent && mode === 'sheet' && was) say(finished ? 'Done. Press Play to hear it again.' : 'Stopped.');
+  }
+  splay.addEventListener('click', function () { if (sh.playing) stopSheet(); else playSheet(); });
+  stempo.addEventListener('input', function () {
+    sh.bpm = +stempo.value;
+    $('sbpm').textContent = sh.bpm;
+    if (sh.playing) { stopSheet(true); playSheet(); }
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && sh.playing) stopSheet(true); });
+
+  /* ---------- game ---------- */
+  function startGame() {
+    clearTimers();
+    seq = []; round = 0;
+    $('round').textContent = 0;
+    nextRound();
+  }
+  function nextRound() {
+    round++;
+    $('round').textContent = round;
+    seq.push(Math.floor(Math.random() * G.length));
+    phase = 'watch';
+    say('Listen to the choir.');
+    var step = Math.max(430, 700 - round * 20);
+    seq.forEach(function (n, k) {
+      later(function () {
+        voice(n);
+        btns[n].classList.add('hint');
+        later(function () { btns[n].classList.remove('hint'); }, step * 0.8);
+      }, 800 + k * step);
+    });
+    later(function () {
+      phase = 'echo'; pos = 0;
+      say('Your turn. Sing it back (' + seq.length + (seq.length === 1 ? ' note' : ' notes') + ').');
+    }, 800 + seq.length * step);
+  }
+  function gameOver() {
+    phase = 'over';
+    var reached = round - 1;
+    if (reached > best) {
+      best = reached;
+      $('best').textContent = best;
+      try { localStorage.setItem('gorilla-choir-best', String(best)); } catch (e) {}
+    }
+    say('Off key. You sang ' + reached + (reached === 1 ? ' round' : ' rounds') + ' correctly. Press Start to try again.', true);
+    goBtn.textContent = 'Play again';
+  }
+
+  function press(i) { whenReady(function () { act(i); }); }
+  function act(i) {
+    if (mode === 'jam' || mode === 'maker' || mode === 'sheet') {
+      if (phase === 'song') return;
+      voice(i);
+      return;
+    }
+    if (phase !== 'echo') { if (phase === 'idle' || phase === 'over') voice(i); return; }
+    if (i === seq[pos]) {
+      voice(i);
+      pos++;
+      if (pos === seq.length) {
+        phase = 'wait';
+        say('Perfect harmony.');
+        later(nextRound, 1000);
+      }
+    } else {
+      buzz();
+      btns[i].classList.add('wrong');
+      setTimeout(function () { btns[i].classList.remove('wrong'); }, 450);
+      gameOver();
+    }
+  }
+
+  goBtn.addEventListener('click', function () {
+    whenReady(function () { if (mode === 'jam') playSong(); else startGame(); });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= G.length) press(n - 1);
+  });
+
+  setMode('jam');
+})();
+</script>
+
+<a href="../../index.html" style="position:fixed;left:10px;bottom:10px;z-index:99999;font:600 13px system-ui,sans-serif;background:rgba(20,17,43,.85);color:#fff;padding:6px 12px;border-radius:999px;text-decoration:none">← All games</a>
+</body></html>
